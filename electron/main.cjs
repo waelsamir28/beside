@@ -1,5 +1,3 @@
-# electron-main.cjs
-
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');const path = require('path');const fs = require('fs');
 // إبقاء مرجع عام للنافذة لمنع إغلاقها التلقائي بواسطة الذاكرةlet mainWindow;
 function createWindow() {
