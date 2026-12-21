@@ -1,0 +1,60 @@
+# build-windows-installer.yml
+
+name: Build Real Windows Desktop Installer
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: # يتيح لك تشغيل البناء يدوياً من تبويب Actions في أي وقت
+permissions:
+  contents: write # صلاحية لإنشاء Release ورفع ملف التثبيت عليه تلقائياً
+jobs:
+  build-windows:
+    runs-on: windows-latest # استخدام بيئة ويندوز حقيقية للبناء
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # في حال كان مشروعك مبني بـ Tauri (Rust) لتقليل حجم البرنامج وربطه بالويندوز
+      - name: 3. Setup Rust (If using Tauri)
+        if: hashFiles('src-tauri/Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 4. Install Dependencies
+        run: npm install
+
+      # بناء واجهة التطبيق (React/Vite/HTML)
+      - name: 5. Build Web Assets
+        run: npm run build
+
+      # بناء ملف التثبيت لويندوز (يدعم Electron أو Tauri تلقائياً حسب إعداداتك)
+      - name: 6. Build Windows Installer (.exe)
+        run: |
+          if (Test-Path "src-tauri/Cargo.toml") {
+            npm run tauri build
+          } else {
+            npm run dist || npx electron-builder --win
+          }        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # رفع ملف التثبيت النهائي لصفحة Releases في حسابك على GitHub
+      - name: 7. Upload Installer to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Release v1.0.${{ github.run_number }} (Windows Installer)"
+          files: |
+            dist/*.exe
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
