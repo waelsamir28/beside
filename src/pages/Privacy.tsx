@@ -1,0 +1,265 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { TOTAL_FORMATS, FAMILIES } from '../data/formats';
+import { formatBytes } from '../utils/format';
+import { ExtBadge, PaperButton, StatusPill } from '../components/ui';
+import { Lock, Wifi, WifiOff, ShieldCheck, Trash2, Download, Check, Cpu, FolderCheck, CloudOff } from 'lucide-react';
+
+export const Privacy: React.FC = () => {
+  const {
+    isOnline,
+    simulatedOffline,
+    setSimulatedOffline,
+    uploadRequestsCount,
+    addSampleJobs,
+    jobs,
+    downloadJob,
+    clearRecent,
+    factoryReset,
+    settings,
+    presets,
+  } = useApp();
+
+  const [confirmWipe, setConfirmWipe] = useState(false);
+  const [proofJobId, setProofJobId] = useState<string | null>(null);
+
+  const offlineVisual = !isOnline || simulatedOffline;
+  const proofJob = jobs.find((j) => j.id === proofJobId);
+
+  const runOfflineProof = () => {
+    setSimulatedOffline(true);
+    const ids = addSampleJobs(['sample-3', 'sample-16'], { targetExt: 'pdf', autoConvert: true });
+    if (ids[0]) setProofJobId(ids[0]);
+  };
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 lg:px-8">
+      {/* Statement */}
+      <div className="grid grid-cols-1 items-end gap-8 border-b border-line pb-8 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <div className="mono-label text-moss flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4" /> Privacy — architectural, not a promise in fine print
+          </div>
+          <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.98] tracking-tight text-ink sm:text-7xl">
+            Your files
+            <br />
+            <em className="font-normal italic text-accent">never leave the room.</em>
+          </h1>
+        </div>
+        <div className="lg:col-span-4">
+          <p className="text-sm leading-relaxed text-muted">
+            Most online converters work by copying your files to somebody else’s computers. Beside was built the other way round: the engines come to your files, and the results go straight back to your disk.
+          </p>
+        </div>
+      </div>
+
+      {/* Live proof panel */}
+      <div className="mt-8 overflow-hidden rounded-xl border-2 border-ink bg-card">
+        <div className={`flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 ${offlineVisual ? 'bg-moss text-[#fff8ee]' : 'bg-ink text-paper'}`}>
+          <div className="flex items-center gap-3">
+            {offlineVisual ? <WifiOff className="h-5 w-5" /> : <Wifi className="h-5 w-5 text-moss" />}
+            <span className="font-display text-2xl font-semibold tracking-tight">
+              {offlineVisual ? 'OFFLINE' : 'ONLINE — STILL 0 UPLOADS'}
+            </span>
+          </div>
+          <div className="font-mono text-xs opacity-90">
+            Browser navigator.onLine: <strong>{String(isOnline)}</strong> · Simulated unplug: <strong>{String(simulatedOffline)}</strong>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-line lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          <div className="p-5 space-y-2">
+            <span className="mono-label text-muted">Upload requests containing payloads</span>
+            <div className="font-display text-5xl font-semibold text-moss">{uploadRequestsCount}</div>
+            <p className="font-mono text-[11px] text-muted">Audited live via fetch() hooks on this page — zero POST bodies, ever.</p>
+          </div>
+          <div className="p-5 space-y-2">
+            <span className="mono-label text-muted">Where your bytes go</span>
+            <div className="font-display text-5xl font-semibold text-ink">RAM → Disk</div>
+            <p className="font-mono text-[11px] text-muted">ArrayBuffer to local encoders. Memory released when the job clears.</p>
+          </div>
+          <div className="flex flex-col justify-center gap-2.5 bg-sand/40 p-5">
+            <PaperButton variant="primary" onClick={runOfflineProof}>
+              <Cpu className="h-4 w-4" /> Run conversion in OFFLINE mode
+            </PaperButton>
+            <PaperButton variant="outline" onClick={() => setSimulatedOffline(!simulatedOffline)}>
+              {simulatedOffline ? 'Restore network indicator' : 'Simulate pulling Wi-Fi plug'}
+            </PaperButton>
+            <p className="font-mono text-[10px] text-muted">You can also disconnect real Wi-Fi on your computer and try it.</p>
+          </div>
+        </div>
+
+        {/* Proof result */}
+        {proofJob && (
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-moss-soft/25 px-5 py-4">
+            <div className="flex items-center gap-3">
+              <ExtBadge ext={proofJob.sourceExt} />
+              <span className="text-muted">→</span>
+              <ExtBadge ext={proofJob.targetExt} />
+              <div>
+                <div className="text-xs font-semibold text-ink">
+                  {proofJob.status === 'done' ? `Proved locally: ${proofJob.outputs?.[0]?.name}` : 'Converting right now while OFFLINE…'}
+                </div>
+                <div className="font-mono text-[10px] text-muted">
+                  {proofJob.status === 'done' && proofJob.outputs
+                    ? `Real file (${formatBytes(proofJob.outputs[0].size)}) produced with 0 network bytes — download it to be sure.`
+                    : `${proofJob.progress}% · local PDF engine running in memory`}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <StatusPill status={proofJob.status} progress={proofJob.progress} />
+              {proofJob.status === 'done' && (
+                <PaperButton variant="moss" size="sm" onClick={() => downloadJob(proofJob)}>
+                  <Download className="h-3.5 w-3.5" /> Save result
+                </PaperButton>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Architecture diagram */}
+      <div className="mt-10 rounded-xl border border-line-strong bg-card p-6 sm:p-8">
+        <span className="mono-label text-muted">Circuit diagram — where data flows</span>
+        <div className="mt-5 grid grid-cols-1 items-center gap-4 md:grid-cols-5">
+          <div className="rounded-lg border border-line-strong bg-paper p-4 text-center">
+            <FolderCheck className="mx-auto h-6 w-6 text-ink" />
+            <div className="mt-2 font-mono text-xs font-semibold text-ink">YOUR FOLDER</div>
+            <div className="mt-1 font-mono text-[10px] text-muted">~/Documents/Paper<br />~/Pictures/Spring</div>
+          </div>
+
+          <div className="flex flex-col items-center justify-center font-mono text-xs text-moss">
+            <span className="text-xl">→</span>
+            <span className="mt-1 text-[10px]">reads locally</span>
+          </div>
+
+          <div className="rounded-lg border-2 border-ink bg-ink p-4 text-center text-paper">
+            <Cpu className="mx-auto h-6 w-6 text-accent" />
+            <div className="mt-2 font-mono text-xs font-bold">BESIDE LOCAL ENGINES</div>
+            <div className="mt-1 font-mono text-[10px] opacity-75">Codecs · Layout · PDF · Audio</div>
+          </div>
+
+          <div className="flex flex-col items-center justify-center font-mono text-xs text-moss">
+            <span className="text-xl">→</span>
+            <span className="mt-1 text-[10px]">writes beside</span>
+          </div>
+
+          <div className="rounded-lg border-2 border-moss bg-moss-soft/40 p-4 text-center">
+            <Check className="mx-auto h-6 w-6 text-moss" />
+            <div className="mt-2 font-mono text-xs font-semibold text-moss">SAME FOLDER</div>
+            <div className="mt-1 font-mono text-[10px] text-muted">report.docx<br />photo.webp</div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-center gap-3 rounded-lg border border-dashed border-line-strong py-3 font-mono text-xs text-muted">
+          <CloudOff className="h-4 w-4 text-accent" />
+          <span>The cloud is not in the circuit — no account, no token, no server endpoint.</span>
+        </div>
+      </div>
+
+      {/* Four pillars */}
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[
+          {
+            icon: <Lock className="h-5 w-5 text-accent" />,
+            title: 'Saved beside the original, originals untouched.',
+            body: 'Outputs are written as sibling files (report.pdf → report.docx) and never overwrite the source unless you explicitly ask them to. Rename and collision rules handle duplicates cleanly.',
+          },
+          {
+            icon: <ShieldCheck className="h-5 w-5 text-accent" />,
+            title: 'EXIF and GPS stripped on re-encode.',
+            body: `Location data hidden in phone photos (EXIF GPS coordinates) is stripped by default when our raster encoders write fresh pixels. Currently ${presets.stripMetadata ? 'ON' : 'OFF'} in your presets.`,
+          },
+          {
+            icon: <Cpu className="h-5 w-5 text-accent" />,
+            title: 'Cross-platform engines bundled offline.',
+            body: `On macOS, Windows and Linux, ${TOTAL_FORMATS} formats across ${FAMILIES.length} families come from native libraries shipped inside the installer — so you can convert on a plane or behind a closed corporate network.`,
+          },
+          {
+            icon: <Lock className="h-5 w-5 text-accent" />,
+            title: 'Only tiny settings stay in localStorage.',
+            body: 'Theme, presets, wheel preferences and recent filenames (never file bytes or thumbnails) live in your own browser’s localStorage — and you can wipe them below in one click.',
+          },
+        ].map((p) => (
+          <div key={p.title} className="rounded-xl border border-line bg-card p-5">
+            <div className="flex items-center gap-2.5">
+              {p.icon}
+              <h3 className="font-display text-xl font-semibold text-ink">{p.title}</h3>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted">{p.body}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Cross-platform matrix */}
+      <div className="mt-10 overflow-hidden rounded-xl border border-line-strong bg-card">
+        <div className="border-b border-line bg-sand/40 px-5 py-3">
+          <h3 className="font-display text-2xl font-semibold text-ink">Cross-platform local engines</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-xs">
+            <thead className="border-b border-line font-mono text-[10px] uppercase tracking-wider text-muted">
+              <tr>
+                <th className="px-5 py-3">Family</th>
+                <th className="px-4 py-3">Desktop app (macOS / Windows / Linux)</th>
+                <th className="px-4 py-3">This browser preview</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {[
+                ['Images', 'libvips + ImageIO / WIC native codecs (HEIC, RAW)', 'Canvas 2D + BMP/TIFF/GIF/ICO encoders'],
+                ['PDF & Print', 'Local PDFium render + MuPDF/DjVuLibre', 'pdfjs-dist local worker + jsPDF writer'],
+                ['Word & Sheets', 'Local LibreOffice-kit + OOXML/ODF', 'OOXML/ODF zip writers + SheetJS'],
+                ['Presentations', 'Local Impress-kit + Keynote unpacker', 'pptxgenjs + local canvas slide renderer'],
+                ['Audio & Video', 'Bundled FFmpeg with local codecs', 'Web Audio decode + lamejs MP3 + MediaRecorder'],
+                ['Ebooks & Special', 'Bundled Calibre-style MOBI/EPUB + iWork unpacker', 'OCF EPUB + PalmDOC MOBI + FB2 + XML zip'],
+              ].map(([fam, desk, prev]) => (
+                <tr key={fam} className="hover:bg-sand/25">
+                  <td className="px-5 py-3 font-semibold text-ink">{fam}</td>
+                  <td className="px-4 py-3 text-muted">{desk}</td>
+                  <td className="px-4 py-3 text-ink font-mono text-[11px]">{prev}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Local storage wipe */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-sand/40 p-5">
+        <div>
+          <div className="text-sm font-semibold text-ink">Your local data on this browser</div>
+          <p className="mt-0.5 text-xs text-muted">
+            Saved right now: theme ({settings.theme}), presets, wheel key ({settings.wheelKey}) and recent conversion history (filenames &amp; sizes only).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <PaperButton
+            variant="outline"
+            onClick={() => {
+              clearRecent();
+            }}
+          >
+            Clear history only
+          </PaperButton>
+          {confirmWipe ? (
+            <PaperButton
+              variant="primary"
+              onClick={() => {
+                factoryReset();
+                setConfirmWipe(false);
+              }}
+            >
+              Confirm — wipe all local settings &amp; history
+            </PaperButton>
+          ) : (
+            <PaperButton variant="outline" onClick={() => setConfirmWipe(true)}>
+              <Trash2 className="h-3.5 w-3.5 text-accent" /> Wipe local data…
+            </PaperButton>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

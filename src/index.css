@@ -1,0 +1,397 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --paper: #f3ede2;
+  --card: #fbf7ef;
+  --sand: #e8dfcf;
+  --sand-deep: #dcd1bd;
+  --ink: #1e1c18;
+  --muted: #6d6456;
+  --faint: #948a7a;
+  --line: #d6ccb9;
+  --line-strong: #b9ad97;
+  --accent: #e05226;
+  --accent-deep: #c13f18;
+  --accent-soft: #f8dfd2;
+  --moss: #466e3f;
+  --moss-soft: #dfe8d6;
+  --stage-glow: rgba(224, 82, 38, 0.14);
+  --paper-shadow: rgba(55, 42, 22, 0.16);
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #171613;
+  --card: #201e1a;
+  --sand: #2a2721;
+  --sand-deep: #373228;
+  --ink: #f1ebdf;
+  --muted: #aaa08e;
+  --faint: #7e7565;
+  --line: #353028;
+  --line-strong: #544c3d;
+  --accent: #f26137;
+  --accent-deep: #ff7c55;
+  --accent-soft: #3c2319;
+  --moss: #8db37c;
+  --moss-soft: #24311f;
+  --stage-glow: rgba(242, 97, 55, 0.18);
+  --paper-shadow: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-sand: var(--sand);
+  --color-sand-deep: var(--sand-deep);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-moss: var(--moss);
+  --color-moss-soft: var(--moss-soft);
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--paper);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+/* Tactile paper grain */
+.paper-grain {
+  position: relative;
+}
+.paper-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark .paper-grain::before {
+  opacity: 0.05;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff8ee;
+}
+
+/* Hairline rules & ledger helpers */
+.rule-t {
+  border-top: 1px solid var(--line);
+}
+.rule-b {
+  border-bottom: 1px solid var(--line);
+}
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.dog-ear {
+  position: relative;
+}
+.dog-ear::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(225deg, var(--paper) 0 49%, transparent 50%),
+    linear-gradient(45deg, transparent 0 49%, var(--sand-deep) 50% 100%);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+  opacity: 0.95;
+  pointer-events: none;
+}
+.dark .dog-ear::after {
+  background: linear-gradient(225deg, var(--paper) 0 49%, transparent 50%),
+    linear-gradient(45deg, transparent 0 49%, #4a4336 50% 100%);
+}
+
+.paper-card-shadow {
+  box-shadow: 0 20px 44px -26px var(--paper-shadow), 0 2px 0 rgba(0, 0, 0, 0.04);
+}
+
+.btn-tactile {
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-tactile:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Format wheel bloom */
+@keyframes wheel-bloom {
+  0% {
+    transform: scale(0.62) rotate(-8deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.03) rotate(0.8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+.wheel-bloom {
+  animation: wheel-bloom 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.wedge-g {
+  cursor: pointer;
+  transition: transform 0.13s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.wedge-path {
+  transition: fill 0.12s ease, stroke 0.12s ease, filter 0.12s ease;
+}
+.wedge-label {
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  transition: fill 0.1s ease;
+}
+
+/* Done flip-shimmer — 3D flip of the card face + warm sheen sweep */
+.flip-scene {
+  perspective: 1100px;
+}
+.flip-card {
+  transform-style: preserve-3d;
+}
+@keyframes flip-shimmer {
+  0% {
+    transform: rotateX(0deg);
+  }
+  45% {
+    transform: rotateX(-90deg);
+  }
+  100% {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes flip-reveal {
+  0% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+.flip-front-run {
+  transform-origin: center top;
+  animation: flip-shimmer 0.36s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+.flip-back-run {
+  transform-origin: center bottom;
+  animation: flip-reveal 0.42s 0.3s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+.shimmer-bar {
+  background: linear-gradient(90deg, transparent, rgba(255, 214, 170, 0.65), rgba(255, 255, 255, 0.85), transparent);
+  animation: shimmer-sweep 0.9s 0.45s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+/* Queue row landing */
+@keyframes land-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.land-in {
+  animation: land-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Progress barber stripe */
+@keyframes stripe-move {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 24px 0;
+  }
+}
+.progress-stripes {
+  background-image: linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.22) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.22) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 24px 24px;
+  animation: stripe-move 0.7s linear infinite;
+}
+
+/* Range inputs */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sand-deep);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px var(--ink);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  cursor: pointer;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border: 3px solid var(--paper);
+  border-radius: 999px;
+}
+
+/* Subtle dashed border marching for drop active */
+@keyframes dash-spin {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.dash-active {
+  stroke-dasharray: 10 8;
+  animation: dash-spin 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Completion flip-shimmer face (non-jumping overlay reveal) */
+.flip-reveal-stage {
+  perspective: 1400px;
+}
+@keyframes done-flip-in {
+  0% {
+    transform: rotateX(-88deg);
+    opacity: 0.15;
+    background-color: var(--sand);
+  }
+  65% {
+    transform: rotateX(6deg);
+    opacity: 1;
+    background-color: var(--moss-soft);
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+.done-face-flip {
+  transform-origin: center top;
+  animation: done-flip-in 0.68s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+@keyframes moss-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(340%) skewX(-22deg);
+  }
+}
+.moss-sheen {
+  background: linear-gradient(90deg, transparent, rgba(70, 110, 63, 0.18), rgba(255, 255, 255, 0.55), rgba(70, 110, 63, 0.12), transparent);
+  animation: moss-sheen 1.25s 0.25s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.dark .moss-sheen {
+  background: linear-gradient(90deg, transparent, rgba(141, 179, 124, 0.2), rgba(255, 248, 230, 0.16), rgba(141, 179, 124, 0.1), transparent);
+}
