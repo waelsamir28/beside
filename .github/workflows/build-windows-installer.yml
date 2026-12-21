@@ -1,5 +1,3 @@
-# build-windows-installer.yml
-
 name: Build Real Windows Desktop Installer
 on:
   push:
