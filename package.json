@@ -1,5 +1,3 @@
-# package.json
-
 {
   "name": "multi-format-offline-file-converter",
   "private": true,
@@ -55,5 +53,3 @@
     }
   }
 }
-
-
