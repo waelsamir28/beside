@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import type { IntegrationTab, CliLine } from '../context/AppContext';
 import { formatByExt } from '../data/formats';
 import { ExtBadge, PaperButton } from '../components/ui';
+import { localized } from '../i18n';
 
 import {
   Eye,
@@ -27,7 +28,8 @@ const TABS: { id: IntegrationTab; label: string; sub: string; icon: React.ReactN
 ];
 
 export const Integrations: React.FC = () => {
-  const { route, navigate } = useApp();
+  const { route, navigate, settings } = useApp();
+  const tr = (english: string, arabic: string) => localized(settings.language, english, arabic);
   const [tab, setTab] = useState<IntegrationTab>(route.integrationTab || 'watch');
 
   useEffect(() => {
@@ -38,15 +40,15 @@ export const Integrations: React.FC = () => {
     <div className="mx-auto max-w-[1400px] px-4 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
         <div>
-          <span className="mono-label text-accent">04 · Integrations</span>
+          <span className="mono-label text-accent">04 · {tr('Integrations', 'التكامل')}</span>
           <h1 className="mt-1 font-display text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-6xl">
-            Watch it. Right-click it.
+            {tr('Watch it. Right-click it.', 'راقب المجلدات. واستخدم الزر الأيمن.')}
             <br />
-            <em className="font-normal italic text-accent">Script it.</em>
+            <em className="font-normal italic text-accent">{tr('Script it.', 'أو شغّل الأوامر.')}</em>
           </h1>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-muted">
-          Three ways to reach Beside without rearranging your day — all wired into the same local conversion engine, all offline.
+          {tr('Three ways to use Beside without rearranging your day — all connected to the same local conversion engine.', 'ثلاث طرق لاستخدام Beside بسهولة، وكلها متصلة بمحرك التحويل المحلي نفسه.')}
         </p>
       </div>
 
@@ -68,8 +70,12 @@ export const Integrations: React.FC = () => {
             >
               <div className={`rounded-md p-2 ${active ? 'bg-accent text-[#fff8ee]' : 'bg-sand text-accent'}`}>{t.icon}</div>
               <div>
-                <div className="text-sm font-semibold">{t.label}</div>
-                <div className={`font-mono text-[10px] ${active ? 'opacity-75' : 'text-muted'}`}>{t.sub}</div>
+                <div className="text-sm font-semibold">
+                  {t.id === 'watch' ? tr('Watch folder', 'مراقبة المجلدات') : t.id === 'menu' ? tr('Right-click menu', 'قائمة الزر الأيمن') : tr('Command line', 'سطر الأوامر')}
+                </div>
+                <div className={`font-mono text-[10px] ${active ? 'opacity-75' : 'text-muted'}`}>
+                  {t.id === 'watch' ? tr('Automatic on arrival', 'تحويل تلقائي عند وصول الملفات') : t.id === 'menu' ? tr('Inside your file manager', 'من مستكشف الملفات') : tr('For scripts and power users', 'للسكربتات والمستخدمين المتقدمين')}
+                </div>
               </div>
             </button>
           );

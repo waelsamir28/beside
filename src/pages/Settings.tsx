@@ -2,27 +2,122 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import PresetsPanel from '../components/PresetsPanel';
 import { PaperButton } from '../components/ui';
-import { Sun, Moon, RotateCcw, Keyboard, Sliders, Layers, Disc } from 'lucide-react';
+import { Sun, Moon, RotateCcw, Keyboard, Sliders, Layers, Disc, Languages, Bell, FolderOpen, Rocket, MousePointerClick } from 'lucide-react';
+import { translate } from '../i18n';
 
 export const Settings: React.FC = () => {
-  const { settings, updateSettings, presets, updatePresets, resetPresets, factoryReset } = useApp();
+  const { settings, updateSettings, presets, updatePresets, resetPresets, factoryReset, pushToast } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
+  const language = settings.language;
+
+  const chooseOutputFolder = async () => {
+    const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { invoke: (channel: string) => Promise<string | null> } } }).require;
+    if (!electronRequire) {
+      pushToast({ title: 'Desktop app required', body: 'Choose a default output folder from the installed Beside app.', tone: 'accent' });
+      return;
+    }
+    try {
+      const folder = await electronRequire('electron').ipcRenderer.invoke('dialog:chooseOutputFolder');
+      if (folder) updatePresets({ outputMode: 'custom', customFolder: folder });
+    } catch (error) {
+      pushToast({ title: 'Could not choose output folder', body: error instanceof Error ? error.message : 'Please try again.', tone: 'accent' });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 lg:px-8">
       <div className="border-b border-line pb-5">
-        <span className="mono-label text-accent">Preferences · saved locally in this browser</span>
-        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Settings</h1>
+        <span className="mono-label text-accent">{language === 'ar' ? 'التفضيلات · محفوظة على هذا الجهاز' : 'Preferences · saved locally on this device'}</span>
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{translate(language, 'settings')}</h1>
       </div>
 
       {/* Appearance */}
+      <section className="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="flex items-center gap-2 text-ink">
+            <Languages className="h-4 w-4 text-accent" />
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'اللغة' : 'Language'}</h2>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'غيّر لغة الواجهة واتجاهها.' : 'Switch the interface language and direction.'}</p>
+        </div>
+        <div className="lg:col-span-8 flex gap-3 rounded-xl border border-line-strong bg-card p-5">
+          {([['en', 'English'], ['ar', 'العربية']] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => updateSettings({ language: id })}
+              className={`btn-tactile rounded-lg border px-5 py-2.5 text-sm font-semibold ${settings.language === id ? 'border-ink bg-ink text-paper' : 'border-line-strong bg-paper text-ink hover:border-ink'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="flex items-center gap-2 text-ink">
+            <Rocket className="h-4 w-4 text-accent" />
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'بدء التشغيل والتكامل' : 'Startup & integrations'}</h2>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'اختيارات اختيارية لويندوز. يمكن تغييرها أو إيقافها في أي وقت.' : 'Optional Windows features. Change or disable them at any time.'}</p>
+        </div>
+        <div className="lg:col-span-8 space-y-3 rounded-xl border border-line-strong bg-card p-5">
+          {([
+            ['startOnLogin', language === 'ar' ? 'تشغيل Beside عند تسجيل الدخول إلى ويندوز' : 'Start Beside when I sign in to Windows', <Rocket className="h-4 w-4 text-accent" />],
+            ['contextMenuEnabled', language === 'ar' ? 'إضافة «التحويل باستخدام Beside» لقائمة الزر الأيمن' : 'Add “Convert with Beside” to the right-click menu', <MousePointerClick className="h-4 w-4 text-accent" />],
+            ['notifyOnComplete', language === 'ar' ? 'إظهار إشعار عند اكتمال التحويل' : 'Show a desktop notification when conversions finish', <Bell className="h-4 w-4 text-accent" />],
+          ] as const).map(([key, label, icon]) => (
+            <div key={key} className="flex items-center justify-between gap-4 rounded-md border border-line bg-paper px-3 py-3">
+              <span className="flex items-center gap-2 text-xs text-ink">{icon}{label}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-label={label}
+                aria-checked={settings[key]}
+                onClick={() => updateSettings({ [key]: !settings[key] })}
+                className={`relative h-5 w-9 shrink-0 rounded-full transition ${settings[key] ? 'bg-moss' : 'bg-line-strong'}`}
+              >
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-card transition-all ${settings[key] ? 'left-4.5' : 'left-0.5'}`} />
+              </button>
+            </div>
+          ))}
+          <p className="font-mono text-[10px] leading-relaxed text-muted">
+            {language === 'ar' ? 'تكامل قائمة الزر الأيمن يعمل في نسخة ويندوز المثبتة، ويُسجّل لحساب المستخدم الحالي فقط.' : 'The context-menu integration is available in the installed Windows app and applies only to your user account.'}
+          </p>
+        </div>
+      </section>
+
+      <section className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="flex items-center gap-2 text-ink">
+            <FolderOpen className="h-4 w-4 text-accent" />
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'مجلد الحفظ الافتراضي' : 'Default output folder'}</h2>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'اختر مجلدًا للحفظ. اختيار «مجلد مخصص» من إعدادات التحويل يستخدم هذا المسار.' : 'Pick a folder. Choosing “Custom folder” in conversion presets will use this location.'}</p>
+        </div>
+        <div className="lg:col-span-8 flex flex-wrap items-center gap-3 rounded-xl border border-line-strong bg-card p-5">
+          <code className="min-w-0 flex-1 truncate rounded border border-line bg-paper px-3 py-2 text-xs text-ink">{presets.customFolder}</code>
+          <PaperButton variant="outline" onClick={() => void chooseOutputFolder()}>
+            <FolderOpen className="h-4 w-4" /> {language === 'ar' ? 'اختيار مجلد' : 'Choose folder'}
+          </PaperButton>
+          <button
+            type="button"
+            onClick={() => updatePresets({ outputMode: 'custom' })}
+            className={`rounded-md px-3 py-2 text-xs font-semibold ${presets.outputMode === 'custom' ? 'bg-moss text-white' : 'border border-line text-ink hover:border-moss'}`}
+          >
+            {presets.outputMode === 'custom' ? (language === 'ar' ? 'مفعّل' : 'In use') : (language === 'ar' ? 'استخدامه للحفظ' : 'Use for output')}
+          </button>
+        </div>
+      </section>
+
       <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="flex items-center gap-2 text-ink">
             <Sun className="h-4 w-4 text-accent" />
-            <h2 className="font-display text-2xl font-semibold">Appearance</h2>
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'المظهر' : 'Appearance'}</h2>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Warm paper in daylight, dark ink at midnight. Switches every page and the wheel instantly.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'اختر المظهر الفاتح أو الداكن لكل صفحات البرنامج.' : 'Choose a light or dark appearance for every page.'}</p>
         </div>
         <div className="lg:col-span-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(
@@ -76,9 +171,9 @@ export const Settings: React.FC = () => {
         <div className="lg:col-span-4">
           <div className="flex items-center gap-2 text-ink">
             <Disc className="h-4 w-4 text-accent" />
-            <h2 className="font-display text-2xl font-semibold">Format wheel</h2>
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'دائرة الصيغ' : 'Format wheel'}</h2>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Choose the hold key, size of wedges, and how dropping works.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'اختر مفتاح إظهار الدائرة وحجمها وطريقة إسقاط الملفات.' : 'Choose the shortcut key, wheel size, and drop behavior.'}</p>
           <div className="mt-3 rounded-lg border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-muted">
             Release the key while hovering a wedge to convert immediately. Release on the center hub to pin the wheel open and click at your own pace. Press <kbd className="kbd">Esc</kbd> to close.
           </div>
@@ -139,9 +234,9 @@ export const Settings: React.FC = () => {
         <div className="lg:col-span-4">
           <div className="flex items-center gap-2 text-ink">
             <Layers className="h-4 w-4 text-accent" />
-            <h2 className="font-display text-2xl font-semibold">Batch &amp; history</h2>
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'التحويلات والسجل' : 'Batch & history'}</h2>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">How many files convert simultaneously, and what this device remembers.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'عدد الملفات التي تُحوّل بالتوازي وما يحتفظ به هذا الجهاز.' : 'How many files convert at once and what this device remembers.'}</p>
         </div>
         <div className="lg:col-span-8 space-y-3 rounded-xl border border-line-strong bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-paper px-3 py-2.5">
@@ -189,7 +284,7 @@ export const Settings: React.FC = () => {
       <section className="mt-10 border-t border-line pt-8">
         <div className="flex items-center gap-2 pb-4 text-ink">
           <Sliders className="h-4 w-4 text-accent" />
-          <h2 className="font-display text-2xl font-semibold">Default presets</h2>
+          <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'إعدادات التحويل الافتراضية' : 'Default presets'}</h2>
         </div>
         <div className="overflow-hidden rounded-xl border border-line-strong bg-card">
           <PresetsPanel values={presets} onChange={updatePresets} onReset={resetPresets} />
@@ -201,7 +296,7 @@ export const Settings: React.FC = () => {
         <div className="rounded-xl border border-line bg-card p-5">
           <div className="flex items-center gap-2 text-ink">
             <Keyboard className="h-4 w-4 text-accent" />
-            <h3 className="font-display text-xl font-semibold">Keyboard reference</h3>
+            <h3 className="font-display text-xl font-semibold">{language === 'ar' ? 'اختصارات لوحة المفاتيح' : 'Keyboard reference'}</h3>
           </div>
           <div className="mt-3 divide-y divide-line text-xs">
             {[
@@ -220,8 +315,8 @@ export const Settings: React.FC = () => {
 
         <div className="flex flex-col justify-between rounded-xl border border-line bg-card p-5">
           <div>
-            <h3 className="font-display text-xl font-semibold text-ink">Reset Beside preferences</h3>
-            <p className="mt-1 text-xs text-muted">Restores default paper theme, wheel key, presets, and clears recent history metadata. Files on your disk are never touched.</p>
+            <h3 className="font-display text-xl font-semibold text-ink">{language === 'ar' ? 'إعادة ضبط تفضيلات Beside' : 'Reset Beside preferences'}</h3>
+            <p className="mt-1 text-xs text-muted">{language === 'ar' ? 'استعادة الإعدادات الافتراضية ومسح سجل التحويلات. لن تتأثر ملفاتك.' : 'Restore default settings and clear recent history. Files on your disk are never touched.'}</p>
           </div>
           <div className="mt-4">
             {confirmReset ? (

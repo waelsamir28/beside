@@ -1,6 +1,7 @@
 import type { FamilyId } from './data/formats';
 
 export type ThemeMode = 'light' | 'dark';
+export type LanguageMode = 'en' | 'ar';
 
 export type PageId = 'home' | 'convert' | 'formats' | 'integrations' | 'privacy' | 'settings';
 
@@ -39,11 +40,15 @@ export interface Presets {
 
 export interface AppSettings {
   theme: ThemeMode;
+  language: LanguageMode;
   wheelKey: 'Space' | 'Alt' | 'Shift';
   wheelSize: 'compact' | 'default' | 'large';
   autoConvertOnDrop: boolean;
   concurrency: number;
   keepHistory: boolean;
+  startOnLogin: boolean;
+  notifyOnComplete: boolean;
+  contextMenuEnabled: boolean;
 }
 
 export interface OutputFile {
@@ -80,6 +85,7 @@ export interface Job {
   error?: string;
   flipDone?: boolean;
   savedToDisk?: boolean;
+  desktopAutoSave?: boolean;
   fromWatch?: string;
 }
 

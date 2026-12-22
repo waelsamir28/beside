@@ -7,6 +7,7 @@ import { formatBytes, timeAgo } from '../utils/format';
 import { ExtBadge, PaperButton, StatusPill } from '../components/ui';
 import { PaletteBand } from '../components/PaletteBand';
 import { Download, Disc, Eye, FolderInput, Zap, MonitorDown, Lock, ArrowUpRight, MousePointerClick } from 'lucide-react';
+import { localized, translate } from '../i18n';
 
 const SANDPIT_CHOICES = ['sample-1', 'sample-10', 'sample-16', 'sample-58', 'sample-32', 'sample-53'];
 
@@ -27,7 +28,10 @@ export const Home: React.FC = () => {
     isOnline,
     simulatedOffline,
     pushToast,
+    settings,
   } = useApp();
+  const language = settings.language;
+  const t = (english: string, arabic: string) => localized(language, english, arabic);
 
   const [selectedSand, setSelectedSand] = useState<string[]>(['sample-1', 'sample-10', 'sample-16']);
   const [stageDrag, setStageDrag] = useState(false);
@@ -58,31 +62,30 @@ export const Home: React.FC = () => {
     <div className="mx-auto max-w-[1440px] px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
       {/* Top eyebrow */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <div className="mono-label text-muted">Beside · Offline file converter · Mac, Windows, Linux</div>
+        <div className="mono-label text-muted">{translate(language, 'brandSubtitle')}</div>
         <div className={`flex items-center gap-2 font-mono text-[11px] ${isOfflineNow ? 'text-moss' : 'text-moss'}`}>
           <span className="h-1.5 w-1.5 rounded-full bg-moss" />
-          {isOfflineNow ? 'You are offline — every tool still works' : 'Local engine ready · 0 bytes uploaded'}
+          {isOfflineNow ? translate(language, 'offlineWorking') : translate(language, 'localReady')}
         </div>
       </div>
 
       {/* Oversized editorial headline */}
       <div className="mt-8 grid grid-cols-1 items-end gap-6 lg:mt-10 lg:grid-cols-12">
         <h1 className="lg:col-span-8 font-display text-[52px] font-semibold leading-[0.96] tracking-[-0.035em] text-ink sm:text-[76px] xl:text-[94px]">
-          Change the format.
+          {translate(language, 'headlineFormat')}
           <br />
-          <em className="font-normal italic text-accent">Keep the place.</em>
+          <em className="font-normal italic text-accent">{translate(language, 'headlineKeep')}</em>
         </h1>
         <div className="lg:col-span-4 space-y-5 pb-1">
           <p className="text-[15px] leading-relaxed text-muted">
-            Drag files in, hold <kbd className="kbd mx-0.5">Space</kbd> to open the format wheel at your cursor, and drop onto a format. Results land{' '}
-            <strong className="font-semibold text-ink">beside the originals</strong> — converted on your own machine, never on a server.
+            {translate(language, 'homeIntro')}
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <PaperButton variant="primary" size="lg" onClick={openFilePicker}>
-              <FolderInput className="h-4 w-4" /> Choose files
+              <FolderInput className="h-4 w-4" /> {translate(language, 'chooseFiles')}
             </PaperButton>
             <PaperButton variant="outline" size="lg" onClick={() => navigate('convert')}>
-              Open Convert bench <ArrowUpRight className="h-4 w-4" />
+              {translate(language, 'openConvert')} <ArrowUpRight className="h-4 w-4" />
             </PaperButton>
           </div>
         </div>
@@ -91,7 +94,7 @@ export const Home: React.FC = () => {
       {/* TWO-PANE DROP STAGE */}
       <div className="mt-10 overflow-hidden rounded-xl border border-line-strong bg-card shadow-[0_20px_50px_-40px_var(--paper-shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sand/60 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:px-5">
-          <span>01 — The drop stage</span>
+          <span>01 — {translate(language, 'dropStage')}</span>
           <span>{TOTAL_FORMATS} formats · {TOTAL_FAMILIES} families · Saves beside original</span>
         </div>
 
@@ -119,22 +122,22 @@ export const Home: React.FC = () => {
             <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
               <div className="sm:col-span-7 space-y-4">
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-[10px] text-muted">
-                  <Zap className="h-3 w-3 text-accent" /> Drop straight from Finder / Explorer
+                  <Zap className="h-3 w-3 text-accent" /> {t('Drop straight from Finder / Explorer', 'اسحب الملفات مباشرة من مستكشف الملفات')}
                 </div>
                 <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
-                  Set it down.
+                  {translate(language, 'setItDown')}
                   <br />
-                  We’ll handle the rest.
+                  {translate(language, 'handleRest')}
                 </h2>
                 <p className="text-sm leading-relaxed text-muted">
-                  Drop dozens of files at once. Every file gets a sensible default target — or pick a target chip to steer this batch.
+                  {translate(language, 'dropFiles')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <PaperButton variant="primary" onClick={openFilePicker}>
-                    Drop or choose files
+                    {translate(language, 'dropChoose')}
                   </PaperButton>
                   <PaperButton variant="outline" onClick={openFolderPicker}>
-                    Choose a folder
+                    {translate(language, 'chooseFolder')}
                   </PaperButton>
                 </div>
 
@@ -201,7 +204,7 @@ export const Home: React.FC = () => {
           <div className="flex flex-col justify-between p-5 sm:p-7 lg:col-span-5 bg-paper/50">
             <div>
               <div className="flex items-center justify-between">
-                <span className="mono-label text-accent">02 — Wheel at your cursor</span>
+                <span className="mono-label text-accent">02 — {t('Wheel at your cursor', 'دائرة الصيغ عند المؤشر')}</span>
                 <span className="font-mono text-[10px] text-muted">Hold &amp; release or click</span>
               </div>
               <h3 className="mt-3 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
@@ -322,8 +325,8 @@ export const Home: React.FC = () => {
         <div className="lg:col-span-8">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
             <div>
-              <span className="mono-label text-muted">Local history · stored on this device only</span>
-              <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Recent conversions</h2>
+              <span className="mono-label text-muted">{t('Local history · stored on this device only', 'سجل محلي · محفوظ على هذا الجهاز فقط')}</span>
+              <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{translate(language, 'recentConversions')}</h2>
             </div>
             <button type="button" onClick={() => navigate('convert')} className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-accent hover:underline">
               Convert more <ArrowUpRight className="h-3.5 w-3.5" />

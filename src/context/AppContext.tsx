@@ -70,7 +70,7 @@ interface AppContextValue {
   setSelectedJobIds: React.Dispatch<React.SetStateAction<string[]>>;
   toggleSelectJob: (id: string) => void;
   selectAllJobs: (ids?: string[]) => void;
-  addRealFiles: (files: File[], opts?: { targetExt?: string; autoConvert?: boolean }) => string[];
+  addRealFiles: (files: File[], opts?: { targetExt?: string; autoConvert?: boolean; autoSave?: boolean }) => string[];
   addSampleJobs: (sampleIds: string[], opts?: { targetExt?: string; autoConvert?: boolean; stayOnHome?: boolean }) => string[];
   updateJobTarget: (ids: string[], targetExt: string, opts?: { autoConvert?: boolean }) => void;
   updateJobPresets: (id: string, p: Partial<Presets>) => void;
@@ -140,11 +140,15 @@ function loadJson<T>(key: string, fallback: T): T {
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: typeof window !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  language: 'en',
   wheelKey: 'Space',
   wheelSize: 'default',
   autoConvertOnDrop: true,
   concurrency: 4,
   keepHistory: true,
+  startOnLogin: false,
+  notifyOnComplete: true,
+  contextMenuEnabled: false,
 };
 
 const SEED_RECENT: RecentItem[] = [
@@ -311,6 +315,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem('beside:theme', settings.theme);
     } catch {}
     document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+    document.documentElement.lang = settings.language;
+    document.documentElement.dir = settings.language === 'ar' ? 'rtl' : 'ltr';
+    const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { send: (channel: string, value: unknown) => void } } }).require;
+    electronRequire?.('electron').ipcRenderer.send('settings:update', {
+      startOnLogin: settings.startOnLogin,
+      notifyOnComplete: settings.notifyOnComplete,
+      contextMenuEnabled: settings.contextMenuEnabled,
+    });
   }, [settings]);
 
   useEffect(() => {
@@ -460,6 +472,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
 
+        if (currentJob.desktopAutoSave && currentJob.sourceDir && currentJob.file) {
+          const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { invoke: (channel: string, value: unknown) => Promise<unknown> } } }).require;
+          if (!electronRequire) throw new Error('Desktop file saving is unavailable. Open the installed Beside app and retry.');
+          const ipc = electronRequire('electron').ipcRenderer;
+          for (const output of outs) {
+            await ipc.invoke('files:saveConverted', {
+              directory: currentJob.sourceDir,
+              name: output.name,
+              bufferData: Array.from(new Uint8Array(await output.blob.arrayBuffer())),
+            });
+          }
+        }
+
         updateJobInternal(jobId, {
           status: 'done',
           progress: 100,
@@ -473,6 +498,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const totalOut = outs.reduce((a, b) => a + b.size, 0);
         setStats((s) => ({ bytesConverted: s.bytesConverted + totalOut, jobsCompleted: s.jobsCompleted + 1 }));
+        if (settingsRef.current.notifyOnComplete) {
+          const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { send: (channel: string, value: unknown) => void } } }).require;
+          electronRequire?.('electron').ipcRenderer.send('conversion:completed', {
+            sourceName: currentJob.sourceName,
+            targetExt: currentJob.targetExt,
+          });
+        }
 
         if (settingsRef.current.keepHistory) {
           setRecent((prev) => [
@@ -523,7 +555,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [jobs, settings.concurrency, scheduleNext]);
 
   const createJobsFromRealFiles = useCallback(
-    (files: File[], opts: { targetExt?: string; autoConvert?: boolean } = {}): string[] => {
+    (files: File[], opts: { targetExt?: string; autoConvert?: boolean; autoSave?: boolean } = {}): string[] => {
       const ids: string[] = [];
       const newJobs: Job[] = files.map((file) => {
         const sourceExt = extOfFilename(file.name);
@@ -531,6 +563,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const targetExt = opts.targetExt ? normalizeTargetExt(opts.targetExt) : sensibleDefaultTarget(sourceExt);
         const id = uid('job');
         ids.push(id);
+        const sourcePath = (file as File & { path?: string }).path;
+        const sourceDir = sourcePath?.replace(/[\\/][^\\/]*$/, '') || '~/Downloads';
         return {
           id,
           file,
@@ -539,12 +573,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sourceExt,
           family: fam,
           sourceSize: file.size || 1,
-          sourceDir: '~/Downloads',
+          sourceDir,
           targetExt,
           presets: {},
           status: opts.autoConvert === false ? ('held' as const) : ('queued' as const),
           progress: 0,
           createdAt: Date.now(),
+          desktopAutoSave: opts.autoSave,
         };
       });
       setJobs((prev) => [...newJobs, ...prev]);
@@ -589,7 +624,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addRealFiles = useCallback(
-    (files: File[], opts: { targetExt?: string; autoConvert?: boolean } = {}) => {
+    (files: File[], opts: { targetExt?: string; autoConvert?: boolean; autoSave?: boolean } = {}) => {
       const ids = createJobsFromRealFiles(files, opts);
       return ids;
     },
@@ -657,6 +692,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const downloadBlob = useCallback((blob: Blob, filename: string) => {
+    const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { invoke: (channel: string, value: unknown) => Promise<unknown> } } }).require;
+    if (electronRequire && presetsRef.current.outputMode === 'custom') {
+      void blob.arrayBuffer().then((buffer) => electronRequire('electron').ipcRenderer.invoke('files:saveConverted', {
+        directory: presetsRef.current.customFolder,
+        name: filename,
+        bufferData: Array.from(new Uint8Array(buffer)),
+      })).then(() => {
+        pushToast({ title: `Saved ${filename}`, body: presetsRef.current.customFolder, tone: 'moss' });
+      }).catch((error: unknown) => {
+        pushToast({ title: 'Could not save converted file', body: error instanceof Error ? error.message : 'Please choose another folder and retry.', tone: 'accent' });
+      });
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -665,11 +713,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  }, []);
+  }, [pushToast]);
 
   const downloadJob = useCallback(
     (job: Job) => {
       if (!job.outputs || !job.outputs.length) return;
+      const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { invoke: (channel: string, value: unknown) => Promise<unknown> } } }).require;
+      const nativeOutput = electronRequire && presetsRef.current.outputMode === 'custom';
+      if (nativeOutput) {
+        const ipc = electronRequire('electron').ipcRenderer;
+        void Promise.all(job.outputs.map(async (output) => {
+          await ipc.invoke('files:saveConverted', {
+            directory: presetsRef.current.customFolder,
+            name: output.name,
+            bufferData: Array.from(new Uint8Array(await output.blob.arrayBuffer())),
+          });
+        })).then(() => {
+          pushToast({ title: 'Files saved to your selected folder', body: presetsRef.current.customFolder, tone: 'moss' });
+        }).catch((error: unknown) => {
+          pushToast({ title: 'Could not save converted files', body: error instanceof Error ? error.message : 'Please choose another folder and retry.', tone: 'accent' });
+        });
+        return;
+      }
       job.outputs.forEach((o, idx) => {
         setTimeout(() => downloadBlob(o.blob, o.name), idx * 220);
       });

@@ -7,6 +7,7 @@ import PresetsPanel, { PresetSummaryChips, inputCls } from '../components/Preset
 import { JobRow } from '../components/JobRow';
 import { ExtBadge, PaperButton } from '../components/ui';
 import { formatBytes } from '../utils/format';
+import { localized } from '../i18n';
 import {
   UploadCloud,
   FolderOpen,
@@ -49,6 +50,7 @@ export const Convert: React.FC = () => {
     executeCli,
     pushToast,
   } = useApp();
+  const t = (english: string, arabic: string) => localized(settings.language, english, arabic);
 
   const [presetsOpen, setPresetsOpen] = useState(true);
   const [filter, setFilter] = useState<'all' | 'active' | 'done' | 'error'>('all');
@@ -128,8 +130,8 @@ export const Convert: React.FC = () => {
       {/* Page header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <span className="mono-label text-accent">02 · The conversion bench</span>
-          <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Convert lots at once.</h1>
+          <span className="mono-label text-accent">02 · {t('The conversion bench', 'مساحة تحويل الملفات')}</span>
+          <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{t('Convert lots at once.', 'حوّل ملفات كثيرة دفعة واحدة.')}</h1>
           <p className="mt-2 text-sm text-muted">
             Presets cover quality, dimensions, size caps, page ranges and save folders — and any row can override its own.
           </p>
@@ -354,7 +356,7 @@ export const Convert: React.FC = () => {
         <div className="border-b border-line bg-sand/40 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-2xl font-semibold text-ink">Queue</h2>
+              <h2 className="font-display text-2xl font-semibold text-ink">{t('Queue', 'قائمة الانتظار')}</h2>
               <span className="font-mono text-xs text-muted">
                 {doneJobs.length} done · {workingJobs.length} working · {queuedJobs.length} ready{errJobs.length ? ` · ${errJobs.length} error` : ''}
               </span>
@@ -371,13 +373,13 @@ export const Convert: React.FC = () => {
                   convertQueued(ids);
                 }}
               >
-                <Play className="h-3.5 w-3.5" /> Convert all
+                <Play className="h-3.5 w-3.5" /> {t('Convert all', 'تحويل الكل')}
               </PaperButton>
               <PaperButton variant="moss" size="sm" disabled={!doneJobs.length} onClick={() => downloadZipOfJobs()}>
-                <Archive className="h-3.5 w-3.5" /> Download all ZIP
+                <Archive className="h-3.5 w-3.5" /> {t('Download all ZIP', 'تنزيل الكل ZIP')}
               </PaperButton>
               <PaperButton variant="outline" size="sm" disabled={!doneJobs.length} onClick={() => downloadManyJobs()}>
-                <Download className="h-3.5 w-3.5" /> Files
+                <Download className="h-3.5 w-3.5" /> {t('Files', 'الملفات')}
               </PaperButton>
             </div>
           </div>
@@ -444,13 +446,13 @@ export const Convert: React.FC = () => {
               <span className="font-mono text-accent">→</span>
               <ExtBadge ext="jpg" size="lg" />
             </div>
-            <h3 className="mt-5 font-display text-2xl font-semibold text-ink">Nothing on the bench yet.</h3>
+            <h3 className="mt-5 font-display text-2xl font-semibold text-ink">{t('Nothing on the bench yet.', 'لا توجد ملفات للتحويل بعد.')}</h3>
             <p className="mt-2 max-w-md text-sm text-muted">
-              Drop real files from your computer above, choose a folder of hundreds, or load our 24-file sample batch to watch a batch fly.
+              {t('Drop files from your computer above, choose a folder, or load our 24-file sample batch.', 'اسحب ملفاتك إلى الأعلى، أو اختر مجلدًا، أو حمّل مجموعة الملفات التجريبية المكوّنة من 24 ملفًا.')}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <PaperButton variant="primary" onClick={openFilePicker}>
-                Choose files
+                {t('Choose files', 'اختر الملفات')}
               </PaperButton>
               <PaperButton variant="outline" onClick={() => addSampleJobs(BATCH_24_IDS, { autoConvert: true })}>
                 Load 24-file sample batch

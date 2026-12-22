@@ -2,11 +2,26 @@ import React, { useMemo, useState } from 'react';
 import { FAMILIES, FORMATS, TOTAL_FORMATS, TOTAL_FAMILIES, formatsInFamily, wheelTargetsFor, compatibleTargets, formatByExt, type FamilyId, type FormatDef } from '../data/formats';
 import { SAMPLE_FILES } from '../data/presets';
 import { useApp } from '../context/AppContext';
+import { localized } from '../i18n';
 import { ExtBadge, PaperButton } from '../components/ui';
 import { Search, X, LayoutGrid, Table2, ArrowRight, FolderInput, Info } from 'lucide-react';
 
 export const Formats: React.FC = () => {
-  const { addSampleJobs, navigate, openFilePicker } = useApp();
+  const { addSampleJobs, navigate, openFilePicker, settings } = useApp();
+  const language = settings.language;
+  const t = (english: string, arabic: string) => localized(language, english, arabic);
+  const familyNames: Record<FamilyId, string> = {
+    images: t('Images', 'الصور'),
+    pdf: t('PDF & Print', 'PDF والطباعة'),
+    docs: t('Word & Text', 'المستندات والنصوص'),
+    sheets: t('Excel & Data', 'الجداول والبيانات'),
+    slides: t('Slides', 'العروض التقديمية'),
+    audio: t('Audio', 'الصوت'),
+    video: t('Video', 'الفيديو'),
+    archives: t('Archives', 'الأرشيفات'),
+    ebooks: t('E-books', 'الكتب الإلكترونية'),
+    subtitles: t('Subtitles', 'الترجمة النصية'),
+  };
   const [query, setQuery] = useState('');
   const [activeFam, setActiveFam] = useState<'all' | FamilyId>('all');
   const [view, setView] = useState<'grid' | 'matrix'>('grid');
@@ -48,15 +63,15 @@ export const Formats: React.FC = () => {
   return (
     <div className="mx-auto max-w-[1440px] px-4 pt-8 sm:px-6 lg:px-8">
       <div className="border-b border-line pb-6">
-        <span className="mono-label text-accent">03 · Format reference &amp; launchpad</span>
+        <span className="mono-label text-accent">03 · {t('Format reference & launchpad', 'دليل الصيغ والتحويل')}</span>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-6">
           <h1 className="font-display text-5xl font-semibold leading-[0.98] tracking-tight text-ink sm:text-6xl">
-            {TOTAL_FAMILIES} families.
+            {TOTAL_FAMILIES} {t('families', 'عائلة صيغ')}.
             <br />
-            <em className="font-normal italic text-accent">{TOTAL_FORMATS} formats.</em>
+            <em className="font-normal italic text-accent">{TOTAL_FORMATS} {t('formats', 'صيغة')}.</em>
           </h1>
           <p className="max-w-lg text-sm leading-relaxed text-muted">
-            Click any target chip on a card to convert a real sample right on your machine and download the result — or drop your own files into Convert.
+            {t('Click any target chip on a card to convert a sample on your machine and download the result — or drop your own files into Convert.', 'اضغط على أي صيغة لتحويل ملف تجريبي على جهازك وتنزيل النتيجة، أو اسحب ملفاتك إلى صفحة التحويل.')}
           </p>
         </div>
 
@@ -67,7 +82,7 @@ export const Formats: React.FC = () => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search formats: try HEIC, LaTeX, SRT, FLAC, DjVu, EPUB, XPS, Pages…"
+              placeholder={t('Search formats: try HEIC, LaTeX, SRT, FLAC, DjVu, EPUB, XPS, Pages…', 'ابحث عن صيغة مثل HEIC أو LaTeX أو SRT أو FLAC أو EPUB…')}
               className="h-12 w-full rounded-lg border border-line-strong bg-card pl-10 pr-10 text-sm text-ink placeholder:text-faint outline-none focus:border-accent"
             />
             {query && (
@@ -82,14 +97,14 @@ export const Formats: React.FC = () => {
               onClick={() => setView('grid')}
               className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === 'grid' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" /> Cards
+              <LayoutGrid className="h-3.5 w-3.5" /> {t('Cards', 'بطاقات')}
             </button>
             <button
               type="button"
               onClick={() => setView('matrix')}
               className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === 'matrix' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
             >
-              <Table2 className="h-3.5 w-3.5" /> Matrix
+              <Table2 className="h-3.5 w-3.5" /> {t('Matrix', 'جدول')}
             </button>
           </div>
         </div>
@@ -103,7 +118,7 @@ export const Formats: React.FC = () => {
               activeFam === 'all' ? 'border-ink bg-ink text-paper' : 'border-line-strong bg-card text-ink hover:border-ink'
             }`}
           >
-            All families <span className="opacity-70">({TOTAL_FORMATS})</span>
+            {t('All families', 'كل العائلات')} <span className="opacity-70">({TOTAL_FORMATS})</span>
           </button>
           {FAMILIES.map((fam) => (
             <button
@@ -117,7 +132,7 @@ export const Formats: React.FC = () => {
                 activeFam === fam.id ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-muted hover:text-ink hover:border-line-strong'
               }`}
             >
-              {fam.name} <span className="opacity-60">({formatsInFamily(fam.id).length})</span>
+              {familyNames[fam.id]} <span className="opacity-60">({formatsInFamily(fam.id).length})</span>
             </button>
           ))}
         </div>
@@ -156,7 +171,7 @@ export const Formats: React.FC = () => {
                       {String(formatsInFamily(fam.id).length).padStart(2, '0')}
                     </div>
                     <div>
-                      <h2 className="font-display text-3xl font-semibold tracking-tight text-ink">{fam.name}</h2>
+                      <h2 className="font-display text-3xl font-semibold tracking-tight text-ink">{familyNames[fam.id]}</h2>
                       <p className="mt-0.5 text-xs text-muted">{fam.tagline}</p>
                     </div>
                   </div>

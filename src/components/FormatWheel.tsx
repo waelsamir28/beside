@@ -309,8 +309,9 @@ export const GlobalFormatWheel: React.FC = () => {
                 <span className="text-muted"> · {hoveredDef?.name || ''}</span>
               </span>
             ) : (
-              <span className="text-muted">
-                Drop on a format or click · {wheel.label.length > 26 ? wheel.label.slice(0, 25) + '…' : wheel.label}
+              <span className="text-muted" dir={settings.language === 'ar' ? 'rtl' : 'ltr'}>
+                {settings.language === 'ar' ? 'أسقط على صيغة أو اضغط · ' : 'Drop on a format or click · '}
+                {wheel.label.length > 26 ? wheel.label.slice(0, 25) + '…' : wheel.label}
               </span>
             )}
           </div>

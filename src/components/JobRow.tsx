@@ -3,6 +3,7 @@ import type { Job, Presets } from '../types';
 import { useApp } from '../context/AppContext';
 import { formatByExt, sensibleDefaultTarget } from '../data/formats';
 import { SAMPLE_FILES } from '../data/presets';
+import { localized } from '../i18n';
 import { buildOutputPath } from '../lib/converters';
 import { formatBytes, formatDuration } from '../utils/format';
 import { ExtBadge, StatusPill, PaperButton } from './ui';
@@ -101,7 +102,13 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
     openWheelAt,
     addSampleJobs,
     resetJobPresets,
+    settings,
   } = useApp();
+  const errorHint = localized(
+    settings.language,
+    'Check that the source file is readable and that the target format is supported. You can change the target or retry.',
+    'تأكد من إمكانية قراءة الملف ومن دعم صيغة التحويل. يمكنك تغيير الصيغة أو إعادة المحاولة.'
+  );
   const [expanded, setExpanded] = useState(false);
 
   const merged = { ...presets, ...job.presets };
@@ -231,7 +238,12 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
 
       {job.status === 'error' && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 text-xs text-accent-deep sm:pl-16">
-          <span className="max-w-2xl">{job.error}</span>
+          <div className="max-w-2xl">
+            <span>{job.error}</span>
+            <p className="mt-1 text-[10px] text-muted">
+              {errorHint}
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => {

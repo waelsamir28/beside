@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { TOTAL_FORMATS } from '../data/formats';
 import { formatBytes } from '../utils/format';
 import { Sun, Moon, Settings as SettingsIcon, ShieldCheck, HelpCircle, X, ArrowRight, UploadCloud, Lock } from 'lucide-react';
+import { translate } from '../i18n';
 
 export const LogoMark: React.FC<{ size?: number }> = ({ size = 30 }) => (
   <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
@@ -15,24 +16,25 @@ export const LogoMark: React.FC<{ size?: number }> = ({ size = 30 }) => (
 );
 
 export const Header: React.FC = () => {
-  const { route, navigate, theme, toggleTheme, jobs, uploadRequestsCount, isOnline, simulatedOffline, openFilePicker } = useApp();
+  const { route, navigate, theme, toggleTheme, jobs, uploadRequestsCount, isOnline, simulatedOffline, openFilePicker, settings, updateSettings } = useApp();
+  const language = settings.language;
   const activeQueue = jobs.filter((j) => j.status === 'queued' || j.status === 'working' || j.status === 'held').length;
   const workingCount = jobs.filter((j) => j.status === 'working').length;
   const offline = !isOnline || simulatedOffline;
 
   const tabs: { id: string; label: string; page: Parameters<typeof navigate>[0]; badge?: React.ReactNode }[] = [
-    { id: 'home', label: 'Home', page: 'home' },
+    { id: 'home', label: translate(language, 'home'), page: 'home' },
     {
       id: 'convert',
-      label: 'Convert',
+      label: translate(language, 'convert'),
       page: 'convert',
       badge: activeQueue > 0 ? (
         <span className={`ml-1.5 rounded-full px-1.5 py-0.2 font-mono text-[10px] font-bold ${workingCount ? 'bg-accent text-[#fff8ee]' : 'bg-sand text-ink'}`}>{activeQueue}</span>
       ) : undefined,
     },
-    { id: 'formats', label: 'Formats', page: 'formats', badge: <span className="ml-1 font-mono text-[10px] text-muted">{TOTAL_FORMATS}</span> },
-    { id: 'integrations', label: 'Integrations', page: 'integrations' },
-    { id: 'privacy', label: 'Privacy', page: 'privacy' },
+    { id: 'formats', label: translate(language, 'formats'), page: 'formats', badge: <span className="ml-1 font-mono text-[10px] text-muted">{TOTAL_FORMATS}</span> },
+    { id: 'integrations', label: translate(language, 'integrations'), page: 'integrations' },
+    { id: 'privacy', label: translate(language, 'privacy'), page: 'privacy' },
   ];
 
   return (
@@ -81,7 +83,7 @@ export const Header: React.FC = () => {
             title="Never uploads files — open Privacy"
           >
             <span className={`h-1.5 w-1.5 rounded-full ${offline ? 'bg-moss' : 'bg-moss'}`} />
-            <span>{offline ? 'Offline now' : `${uploadRequestsCount} B sent`}</span>
+            <span>{offline ? translate(language, 'offlineNow') : `${uploadRequestsCount} B sent`}</span>
           </button>
 
           <button
@@ -106,11 +108,21 @@ export const Header: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => updateSettings({ language: settings.language === 'en' ? 'ar' : 'en' })}
+            className="btn-tactile inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-line bg-card px-2 text-xs font-bold text-ink hover:border-line-strong"
+            title={settings.language === 'en' ? 'تحويل واجهة البرنامج إلى العربية' : 'Switch interface to English'}
+            aria-label={settings.language === 'en' ? 'Switch interface to Arabic' : 'Switch interface to English'}
+          >
+            {settings.language === 'en' ? 'EN' : 'ع'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => navigate('settings')}
             className={`btn-tactile inline-flex h-9 w-9 items-center justify-center rounded-md border transition ${
               route.page === 'settings' ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink hover:border-line-strong'
             }`}
-            title="Settings (Ctrl/Cmd + ,)"
+            title={`${translate(language, 'settings')} (Ctrl/Cmd + ,)`}
             aria-label="Settings"
           >
             <SettingsIcon className="h-4 w-4" />
@@ -120,8 +132,8 @@ export const Header: React.FC = () => {
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('beside:shortcuts'))}
             className="btn-tactile hidden h-9 w-9 items-center justify-center rounded-md border border-line bg-card text-muted hover:text-ink lg:inline-flex"
-            title="Keyboard shortcuts (?)"
-            aria-label="Keyboard shortcuts"
+            title={translate(language, 'shortcuts')}
+            aria-label={translate(language, 'shortcuts')}
           >
             <HelpCircle className="h-4 w-4" />
           </button>
@@ -161,6 +173,7 @@ export const Header: React.FC = () => {
 
 export const FooterBar: React.FC = () => {
   const { jobs, navigate, settings, stats } = useApp();
+  const language = settings.language;
   const done = jobs.filter((j) => j.status === 'done').length;
   const working = jobs.filter((j) => j.status === 'working').length;
   return (
@@ -174,10 +187,21 @@ export const FooterBar: React.FC = () => {
           <span>macOS · Windows · Linux</span>
           <span className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">Hold Space for wheel</span>
+          <span className="hidden sm:inline">·</span>
+          <a
+            href="https://wa.me/201222357569"
+            target="_blank"
+            rel="noreferrer"
+            dir="rtl"
+            className="text-ink hover:text-moss"
+            title={language === 'ar' ? 'تواصل مع الدعم الفني عبر واتساب' : 'Contact technical support on WhatsApp'}
+          >
+            الدعم الفني م / وائل سمير | 01222355769
+          </a>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] text-muted">
           <button type="button" onClick={() => navigate('convert')} className="hover:text-ink">
-            Queue: {jobs.length} ({done} done{working ? `, ${working} working` : ''})
+            {translate(language, 'queue')}: {jobs.length} ({done} {translate(language, 'done')}{working ? `, ${working} ${translate(language, 'working')}` : ''})
           </button>
           <span className="hidden sm:inline">Converted this session: {formatBytes(stats.bytesConverted)}</span>
           <button type="button" onClick={() => navigate('settings')} className="hover:text-ink">
@@ -199,6 +223,8 @@ export const GlobalOverlays: React.FC = () => {
     toasts,
     dismissToast,
     pushToast,
+    openWheelAt,
+    settings,
   } = useApp();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
@@ -231,19 +257,80 @@ export const GlobalOverlays: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const desktopWindow = window as Window & {
+      require?: (id: string) => unknown;
+    };
+    const electronRequire = desktopWindow.require;
+    if (!electronRequire) return;
+    const ipc = (electronRequire('electron') as {
+        ipcRenderer: {
+          on: (channel: string, listener: (_event: unknown, payload: { filePaths: string[]; targetExt: string } | string) => void) => void;
+          removeListener: (channel: string, listener: (_event: unknown, payload: { filePaths: string[]; targetExt: string } | string) => void) => void;
+        };
+      }).ipcRenderer;
+    const fs = electronRequire('fs') as { readFileSync: (filePath: string) => Uint8Array };
+    const path = electronRequire('path') as { basename: (filePath: string) => string };
+    const onOpenFiles = (_event: unknown, request: { filePaths: string[]; targetExt: string } | string) => {
+      if (typeof request === 'string') {
+        pushToast({ title: 'Windows integration error', body: request, tone: 'accent' });
+        return;
+      }
+      try {
+        const files = request.filePaths.map((filePath) => {
+          const file = new File([new Uint8Array(fs.readFileSync(filePath))], path.basename(filePath));
+          Object.defineProperty(file, 'path', { value: filePath });
+          return file;
+        });
+        if (!files.length) return;
+        addRealFiles(files, { targetExt: request.targetExt, autoConvert: true, autoSave: true });
+        navigate('convert');
+        pushToast({
+          title: `Converting ${files.length} file${files.length === 1 ? '' : 's'} to ${request.targetExt.toUpperCase()}`,
+          body: 'Started from the Windows right-click menu. The result will be saved beside the original.',
+          tone: 'accent',
+        });
+      } catch (error) {
+        pushToast({ title: 'Could not open the selected file', body: error instanceof Error ? error.message : 'Check that the file still exists and try again.', tone: 'accent' });
+      }
+    };
+    ipc.on('beside:open-files', onOpenFiles);
+    ipc.on('integration:error', onOpenFiles);
+    return () => {
+      ipc.removeListener('beside:open-files', onOpenFiles);
+      ipc.removeListener('integration:error', onOpenFiles);
+    };
+  }, [addRealFiles, navigate, pushToast]);
+
+  useEffect(() => {
     const isFilesDrag = (e: DragEvent) => Array.from(e.dataTransfer?.types || []).includes('Files');
 
     const onEnter = (e: DragEvent) => {
       if (wheelOpenRef.current) return;
       if (!isFilesDrag(e)) return;
       dragCounter.current++;
-      setDragActive(true);
+      setDragActive(!e.ctrlKey);
+      if (e.ctrlKey) {
+        setDragActive(false);
+        wheelOpenRef.current = true;
+        openWheelAt(e.clientX, e.clientY, {
+          pinned: true,
+          label: settings.language === 'ar' ? 'اسحب فوق صيغ التحويل' : 'Ctrl-drag file',
+        });
+      }
     };
     const onOver = (e: DragEvent) => {
       if (wheelOpenRef.current) return;
       if (!isFilesDrag(e)) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      if (e.ctrlKey) {
+        setDragActive(false);
+        wheelOpenRef.current = true;
+        openWheelAt(e.clientX, e.clientY, {
+          pinned: true,
+          label: settings.language === 'ar' ? 'اسحب فوق صيغ التحويل' : 'Ctrl-drag file',
+        });
+      }
     };
     const onLeave = (e: DragEvent) => {
       if (!isFilesDrag(e)) return;
@@ -278,7 +365,7 @@ export const GlobalOverlays: React.FC = () => {
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('drop', onDrop);
     };
-  }, [addRealFiles, navigate, pushToast, route.page]);
+  }, [addRealFiles, navigate, openWheelAt, pushToast, route.page, settings.language]);
 
   return (
     <>
@@ -322,10 +409,9 @@ export const GlobalOverlays: React.FC = () => {
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-[#fff8ee]">
               <UploadCloud className="h-8 w-8" />
             </div>
-            <h2 className="font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Drop to convert right here.</h2>
+            <h2 className="font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{translate(settings.language, 'wheelDrop')}</h2>
             <p className="mt-3 max-w-lg px-6 text-sm text-muted">
-              Files go straight into the local queue. Want to pick the format yourself? Keep holding{' '}
-              <span className="kbd mx-1">Space</span> while dragging and drop onto a wedge.
+              {translate(settings.language, 'wheelHint')}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3 font-mono text-[11px] text-muted">
               <span className="rounded border border-line bg-paper px-2.5 py-1">Saves beside originals</span>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { TOTAL_FORMATS, FAMILIES } from '../data/formats';
 import { formatBytes } from '../utils/format';
+import { localized } from '../i18n';
 import { ExtBadge, PaperButton, StatusPill } from '../components/ui';
 import { Lock, Wifi, WifiOff, ShieldCheck, Trash2, Download, Check, Cpu, FolderCheck, CloudOff } from 'lucide-react';
 
@@ -19,6 +20,8 @@ export const Privacy: React.FC = () => {
     settings,
     presets,
   } = useApp();
+  const language = settings.language;
+  const t = (english: string, arabic: string) => localized(language, english, arabic);
 
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [proofJobId, setProofJobId] = useState<string | null>(null);
@@ -38,17 +41,17 @@ export const Privacy: React.FC = () => {
       <div className="grid grid-cols-1 items-end gap-8 border-b border-line pb-8 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <div className="mono-label text-moss flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" /> Privacy — architectural, not a promise in fine print
+            <ShieldCheck className="h-4 w-4" /> {t('Privacy — architectural, not a promise in fine print', 'الخصوصية — جزء من تصميم البرنامج وليست مجرد وعد')}
           </div>
           <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.98] tracking-tight text-ink sm:text-7xl">
-            Your files
+            {t('Your files', 'ملفاتك')}
             <br />
-            <em className="font-normal italic text-accent">never leave the room.</em>
+            <em className="font-normal italic text-accent">{t('never leave the room.', 'لا تغادر جهازك أبدًا.')}</em>
           </h1>
         </div>
         <div className="lg:col-span-4">
           <p className="text-sm leading-relaxed text-muted">
-            Most online converters work by copying your files to somebody else’s computers. Beside was built the other way round: the engines come to your files, and the results go straight back to your disk.
+            {t('Most online converters copy your files to someone else’s computers. Beside works the other way: conversion runs on your device and results stay on your disk.', 'معظم أدوات التحويل عبر الإنترنت تنسخ ملفاتك إلى أجهزة أخرى. يعمل Beside بالعكس: التحويل يتم على جهازك وتبقى النتائج على قرصك.')}
           </p>
         </div>
       </div>
@@ -59,7 +62,7 @@ export const Privacy: React.FC = () => {
           <div className="flex items-center gap-3">
             {offlineVisual ? <WifiOff className="h-5 w-5" /> : <Wifi className="h-5 w-5 text-moss" />}
             <span className="font-display text-2xl font-semibold tracking-tight">
-              {offlineVisual ? 'OFFLINE' : 'ONLINE — STILL 0 UPLOADS'}
+              {offlineVisual ? t('OFFLINE', 'غير متصل') : t('ONLINE — STILL 0 UPLOADS', 'متصل — لم يتم رفع أي ملف')}
             </span>
           </div>
           <div className="font-mono text-xs opacity-90">
