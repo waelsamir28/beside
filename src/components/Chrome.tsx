@@ -294,6 +294,9 @@ export const GlobalOverlays: React.FC = () => {
           tone: 'accent',
         });
       } catch (error) {
+        if (request.source === 'drag-overlay' && request.requestId) {
+          ipc.send('drag-overlay:jobs-started', { requestId: request.requestId, jobIds: [] });
+        }
         pushToast({ title: 'Could not open the selected file', body: error instanceof Error ? error.message : 'Check that the file still exists and try again.', tone: 'accent' });
       }
     };

@@ -1,7 +1,10 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, nativeImage, Notification, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { execFileSync } = require('child_process');
+const { execFileSync, execFile } = require('child_process');
+const { promisify } = require('util');
+const { pathToFileURL } = require('url');
+const execFileAsync = promisify(execFile);
 
 const gotTheLock = app.requestSingleInstanceLock();
 let mainWindow;
@@ -12,7 +15,9 @@ let dragStartPoint = null;
 let dragOverlayHideTimer = null;
 let restoreMainWindowAfterDrag = false;
 let dragOverlayConverting = false;
+let ctrlHeld = false;
 let dragOverlaySettings = { wheelTheme: 'paper', wheelSize: 'default', language: 'en' };
+let pendingDragCursor = null;
 let globalInputHook;
 let globalInputHookListeners;
 let pendingDragHookError = null;
@@ -24,6 +29,12 @@ const contextFormats = [
   ['pdf', 'PDF'], ['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'],
   ['docx', 'DOCX'], ['xlsx', 'XLSX'], ['pptx', 'PPTX'], ['mp3', 'MP3'],
 ];
+const libreOfficeExtensions = {
+  writer: new Set(['doc', 'docx', 'odt', 'rtf', 'txt', 'html', 'htm']),
+  calc: new Set(['xls', 'xlsx', 'ods', 'csv']),
+  impress: new Set(['ppt', 'pptx', 'odp']),
+};
+let libreOfficePathPromise;
 
 if (!gotTheLock) {
   app.quit();
@@ -82,6 +93,93 @@ function saveConvertedFile(directory, name, bufferData) {
   return outputPath;
 }
 
+function libreOfficeGroup(ext) {
+  return Object.entries(libreOfficeExtensions).find(([, extensions]) => extensions.has(ext))?.[0] || null;
+}
+
+function isLibreOfficeConversion(sourceExt, targetExt) {
+  const sourceGroup = libreOfficeGroup(sourceExt);
+  if (!sourceGroup) return false;
+  if (targetExt === 'pdf') return true;
+  return sourceGroup === libreOfficeGroup(targetExt);
+}
+
+async function findLibreOfficePath() {
+  if (!libreOfficePathPromise) {
+    libreOfficePathPromise = (async () => {
+      const candidates = process.platform === 'win32'
+        ? [
+          path.join(process.env.ProgramW6432 || 'C:\\Program Files', 'LibreOffice', 'program', 'soffice.exe'),
+          path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'LibreOffice', 'program', 'soffice.exe'),
+        ]
+        : ['/usr/bin/soffice', '/usr/local/bin/soffice', '/Applications/LibreOffice.app/Contents/MacOS/soffice'];
+      const installed = candidates.find((candidate) => fs.existsSync(candidate));
+      if (installed) return installed;
+      try {
+        const { stdout } = await execFileAsync(process.platform === 'win32' ? 'where.exe' : 'which', ['soffice'], {
+          timeout: 5000,
+          windowsHide: true,
+        });
+        return stdout.split(/\r?\n/).map((line) => line.trim()).find(Boolean) || null;
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return libreOfficePathPromise;
+}
+
+async function convertWithLibreOffice({ sourcePath, targetExt }) {
+  const sourceExtension = path.extname(String(sourcePath || '')).slice(1).toLowerCase();
+  const targetExtension = String(targetExt || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  if (!path.isAbsolute(String(sourcePath || '')) || !isLibreOfficeConversion(sourceExtension, targetExtension)) return null;
+  if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) {
+    throw new Error('The source file no longer exists. Choose it again and retry.');
+  }
+  const executable = await findLibreOfficePath();
+  if (!executable) return null;
+
+  const tempRoot = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'beside-libreoffice-'));
+  const inputDirectory = path.join(tempRoot, 'input');
+  const outputDirectory = path.join(tempRoot, 'output');
+  const profileDirectory = path.join(tempRoot, 'profile');
+  try {
+    await Promise.all([
+      fs.promises.mkdir(inputDirectory),
+      fs.promises.mkdir(outputDirectory),
+      fs.promises.mkdir(profileDirectory),
+    ]);
+    const inputPath = path.join(inputDirectory, path.basename(sourcePath));
+    await fs.promises.copyFile(sourcePath, inputPath);
+    const expectedOutput = path.join(outputDirectory, `${path.parse(inputPath).name}.${targetExtension}`);
+    await execFileAsync(executable, [
+      '--headless',
+      '--nologo',
+      '--nodefault',
+      '--nolockcheck',
+      '--nofirststartwizard',
+      `-env:UserInstallation=${pathToFileURL(profileDirectory).href}`,
+      '--convert-to',
+      targetExtension,
+      '--outdir',
+      outputDirectory,
+      inputPath,
+    ], { timeout: 120000, windowsHide: true, maxBuffer: 2 * 1024 * 1024 });
+    if (!fs.existsSync(expectedOutput)) {
+      throw new Error(`LibreOffice did not produce a .${targetExtension} file. Check that this format is supported by your LibreOffice installation.`);
+    }
+    return {
+      outputName: path.basename(expectedOutput),
+      outputData: Array.from(await fs.promises.readFile(expectedOutput)),
+    };
+  } catch (error) {
+    const details = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr || '').trim() : '';
+    throw new Error(details || (error instanceof Error ? error.message : 'LibreOffice could not convert this file.'));
+  } finally {
+    await fs.promises.rm(tempRoot, { recursive: true, force: true });
+  }
+}
+
 function showMainWindow() {
   if (!mainWindow) {
     createWindow();
@@ -100,9 +198,11 @@ function hideDragOverlay() {
   if (dragOverlayWindow && !dragOverlayWindow.isDestroyed()) {
     dragOverlayWindow.hide();
     dragOverlayWindow.setIgnoreMouseEvents(false);
+    dragOverlayWindow.webContents.send('drag-overlay:reset');
   }
   dragOverlayConverting = false;
   dragOverlayJobs.clear();
+  pendingDragCursor = null;
   if (restoreMainWindowAfterDrag && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.showInactive();
   }
@@ -144,6 +244,17 @@ function showDragOverlay() {
   restoreMainWindowAfterDrag = !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible();
   if (restoreMainWindowAfterDrag) mainWindow.hide();
   dragOverlayWindow.showInactive();
+  sendDragOverlayCursor();
+}
+
+function sendDragOverlayCursor() {
+  if (!dragOverlayWindow || dragOverlayWindow.isDestroyed()) return;
+  const bounds = dragOverlayWindow.getBounds();
+  const point = screen.getCursorScreenPoint();
+  pendingDragCursor = { x: point.x - bounds.x, y: point.y - bounds.y };
+  if (!dragOverlayWindow.webContents.isLoading()) {
+    dragOverlayWindow.webContents.send('drag-overlay:cursor', pendingDragCursor);
+  }
 }
 
 function createDragOverlayWindow() {
@@ -158,7 +269,7 @@ function createDragOverlayWindow() {
     hasShadow: false,
     resizable: false,
     movable: false,
-    focusable: false,
+    focusable: true,
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
@@ -174,6 +285,7 @@ function createDragOverlayWindow() {
   });
   dragOverlayWindow.webContents.on('did-finish-load', () => {
     dragOverlayWindow.webContents.send('settings:update', dragOverlaySettings);
+    if (pendingDragCursor) dragOverlayWindow.webContents.send('drag-overlay:cursor', pendingDragCursor);
   });
   const isDev = process.env.NODE_ENV === 'development';
   if (isDev) {
@@ -188,25 +300,33 @@ function createDragOverlayWindow() {
 function startGlobalDragHook() {
   if (process.platform !== 'win32' || !dragOverlayEnabled || globalInputHook) return;
   try {
-    const { uIOhook } = require('uiohook-napi');
+    const { uIOhook, UiohookKey } = require('uiohook-napi');
     const listeners = {
+      keydown: (event) => {
+        if (event.keycode === UiohookKey.Ctrl || event.keycode === UiohookKey.CtrlRight) ctrlHeld = true;
+      },
+      keyup: (event) => {
+        if (event.keycode === UiohookKey.Ctrl || event.keycode === UiohookKey.CtrlRight) ctrlHeld = false;
+      },
       mousedown: (event) => {
-        if (event.button === 1) dragStartPoint = { x: event.x, y: event.y };
+        dragStartPoint = { x: event.x, y: event.y };
       },
       mousemove: (event) => {
-        if (!dragOverlayEnabled || !dragStartPoint || !event.ctrlKey) return;
+        if (!dragOverlayEnabled || !dragStartPoint || !(event.ctrlKey || ctrlHeld)) return;
         if (Math.hypot(event.x - dragStartPoint.x, event.y - dragStartPoint.y) >= 6) {
           showDragOverlay();
+          sendDragOverlayCursor();
         }
       },
       mouseup: (event) => {
-        if (event.button !== 1) return;
         dragStartPoint = null;
         if (!dragOverlayConverting && dragOverlayWindow?.isVisible()) {
           dragOverlayHideTimer = setTimeout(hideDragOverlay, 700);
         }
       },
     };
+    uIOhook.on('keydown', listeners.keydown);
+    uIOhook.on('keyup', listeners.keyup);
     uIOhook.on('mousedown', listeners.mousedown);
     uIOhook.on('mousemove', listeners.mousemove);
     uIOhook.on('mouseup', listeners.mouseup);
@@ -229,6 +349,8 @@ function startGlobalDragHook() {
 
 function stopGlobalDragHook() {
   if (!globalInputHook) return;
+  globalInputHook.removeListener('keydown', globalInputHookListeners.keydown);
+  globalInputHook.removeListener('keyup', globalInputHookListeners.keyup);
   globalInputHook.removeListener('mousedown', globalInputHookListeners.mousedown);
   globalInputHook.removeListener('mousemove', globalInputHookListeners.mousemove);
   globalInputHook.removeListener('mouseup', globalInputHookListeners.mouseup);
@@ -236,6 +358,7 @@ function stopGlobalDragHook() {
   globalInputHook = null;
   globalInputHookListeners = null;
   dragStartPoint = null;
+  ctrlHeld = false;
   hideDragOverlay();
 }
 
@@ -283,6 +406,9 @@ function createWindow() {
     }
     return saveConvertedFile(directory, name, bufferData);
   });
+
+  ipcMain.handle('libreoffice:available', async () => findLibreOfficePath());
+  ipcMain.handle('libreoffice:convert', async (_event, request) => convertWithLibreOffice(request || {}));
 
   ipcMain.on('settings:update', (_event, settings) => {
     dragOverlayEnabled = settings.wheelKey === 'Ctrl';
@@ -332,7 +458,14 @@ function createWindow() {
   ipcMain.on('drag-overlay:convert', (_event, request) => {
     const targetExt = String(request?.targetExt || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
     const filePaths = Array.isArray(request?.filePaths) ? request.filePaths : [];
-    if (!targetExt || !filePaths.length || filePaths.some((filePath) => typeof filePath !== 'string' || !path.isAbsolute(filePath))) {
+    if (!targetExt || !filePaths.length || filePaths.some((filePath) => {
+      if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return true;
+      try {
+        return !fs.statSync(filePath).isFile();
+      } catch {
+        return true;
+      }
+    })) {
       hideDragOverlay();
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('integration:error', 'The dropped file or target format was invalid.');

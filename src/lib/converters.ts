@@ -584,7 +584,7 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
     if (job.file) {
       entries[job.sourceName] = new Uint8Array(await job.file.arrayBuffer());
     } else if (fam === 'docs' || fam === 'ebooks') {
-      const doc = await safeDocModel(job);
+      const doc = await getAnyDocModel(job);
       entries[`${baseName(job.sourceName)}.md`] = strToU8(docToMarkdown(doc));
     } else {
       const c = await getJobImageCanvas(job, 1400);
@@ -945,14 +945,6 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
   }
 
   throw new Error(`Target format .${targetExt} is not configured for this source.`);
-}
-
-async function safeDocModel(job: Job): Promise<DocModel> {
-  try {
-    return await getAnyDocModel(job);
-  } catch {
-    return { title: niceTitle(job.sourceName), blocks: [{ type: 'p', text: job.sourceName }] };
-  }
 }
 
 async function getAnyDocModel(job: Job): Promise<DocModel> {
