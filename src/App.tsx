@@ -7,6 +7,7 @@ import { Formats } from './pages/Formats';
 import { Integrations } from './pages/Integrations';
 import { Privacy } from './pages/Privacy';
 import { Settings } from './pages/Settings';
+import { ExternalDragOverlay } from './components/ExternalDragOverlay';
 
 function PageSwitch() {
   const { route } = useApp();
@@ -43,6 +44,16 @@ function Shell() {
 }
 
 export function App() {
+  const isDragOverlay = new URLSearchParams(window.location.search).has('drag-overlay');
+
+  if (isDragOverlay) {
+    return (
+      <AppProvider>
+        <ExternalDragOverlay />
+      </AppProvider>
+    );
+  }
+
   return (
     <AppProvider>
       <Shell />

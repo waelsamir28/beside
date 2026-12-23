@@ -49,10 +49,18 @@ const familyShortName = (fam: string) => {
   return map[fam] || 'file';
 };
 
+interface WheelConversionProgress {
+  progress: number;
+  done: number;
+  total: number;
+  failed: number;
+}
+
 // The live global cursor wheel. Rendered once in App.
-export const GlobalFormatWheel: React.FC = () => {
+export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress | null }> = ({ conversion = null }) => {
   const { wheel, closeWheel, chooseWheelTarget, hoveredWheelExtRef, settings, addRealFiles, addSampleJobs, navigate, pushToast } = useApp();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const isDragOverlay = new URLSearchParams(window.location.search).has('drag-overlay');
   const centerRef = useRef({ cx: 0, cy: 0, radius: 158, innerR: 52 });
 
   const primaryExt = wheel.sourceExts[0] || 'pdf';
@@ -135,7 +143,8 @@ export const GlobalFormatWheel: React.FC = () => {
       }
       const files = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
       const draggedSampleId = e.dataTransfer?.getData('application/beside-sample') || '';
-      closeWheel();
+      const keepOverlayForConversion = isDragOverlay && files.length > 0 && !!picked;
+      if (!keepOverlayForConversion) closeWheel();
       if (draggedSampleId && picked) {
         addSampleJobs([draggedSampleId], { targetExt: picked, autoConvert: true });
         pushToast({ title: `Sample dropped on ${picked.toUpperCase()}`, body: 'Converting locally — result ready in the queue.', tone: 'accent' });
@@ -143,12 +152,33 @@ export const GlobalFormatWheel: React.FC = () => {
       }
       if (files.length) {
         if (picked) {
-          addRealFiles(files, { targetExt: picked, autoConvert: true });
-          navigate('convert');
-          pushToast({ title: `Converting ${files.length} file${files.length > 1 ? 's' : ''} → ${picked.toUpperCase()}`, body: 'Dropped straight onto the format wheel.', tone: 'accent' });
+          if (isDragOverlay) {
+            const filePaths = files
+              .map((file) => (file as File & { path?: string }).path)
+              .filter((filePath): filePath is string => !!filePath);
+            const electronRequire = (window as Window & {
+              require?: (id: string) => { ipcRenderer: { send: (channel: string, value: unknown) => void } };
+            }).require;
+            if (filePaths.length === files.length) {
+              const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+              electronRequire?.('electron').ipcRenderer.send('drag-overlay:converting', { requestId });
+              electronRequire?.('electron').ipcRenderer.send('drag-overlay:convert', { filePaths, targetExt: picked, requestId });
+            } else {
+              electronRequire?.('electron').ipcRenderer.send('drag-overlay:error', 'Windows did not provide a local path for the dropped file.');
+              closeWheel();
+            }
+          } else {
+            addRealFiles(files, { targetExt: picked, autoConvert: true });
+            navigate('convert');
+            pushToast({ title: `Converting ${files.length} file${files.length > 1 ? 's' : ''} → ${picked.toUpperCase()}`, body: 'Dropped straight onto the format wheel.', tone: 'accent' });
+          }
         }
       } else if (picked) {
         chooseWheelTarget(picked);
+      }
+      if (isDragOverlay && !keepOverlayForConversion) {
+        const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { send: (channel: string) => void } } }).require;
+        electronRequire?.('electron').ipcRenderer.send('drag-overlay:finished');
       }
     };
 
@@ -160,7 +190,7 @@ export const GlobalFormatWheel: React.FC = () => {
       window.removeEventListener('dragover', onDragOver, true);
       window.removeEventListener('drop', onDrop, true);
     };
-  }, [wheel.open, wedges, hoverIdx, closeWheel, chooseWheelTarget, computeHoverFromPoint, addRealFiles, addSampleJobs, navigate, pushToast]);
+  }, [wheel.open, wedges, hoverIdx, closeWheel, chooseWheelTarget, computeHoverFromPoint, addRealFiles, addSampleJobs, navigate, pushToast, isDragOverlay]);
 
   if (!wheel.open) return null;
 
@@ -168,6 +198,11 @@ export const GlobalFormatWheel: React.FC = () => {
   const hoveredDef = hoveredWedge ? formatByExt(hoveredWedge.ext) : undefined;
   const singleSrc = wheel.sourceExts.length === 1 ? wheel.sourceExts[0] : null;
   const centerLabel = singleSrc ? (formatByExt(singleSrc)?.label || singleSrc.toUpperCase()).slice(0, 5) : 'MIX';
+  const wheelColors = {
+    paper: { surface: 'var(--card)', wedge: 'var(--card)', active: 'var(--accent)', source: 'var(--sand)', ink: 'var(--ink)', muted: 'var(--muted)', stroke: 'var(--line)', hub: 'var(--ink)', hubText: 'var(--paper)', hubAccent: 'var(--accent)' },
+    ocean: { surface: '#EAF6F7', wedge: '#F5FBFB', active: '#178B9B', source: '#CBE8EA', ink: '#15383D', muted: '#51777B', stroke: '#B4D4D7', hub: '#15383D', hubText: '#EAF6F7', hubAccent: '#53C5CE' },
+    berry: { surface: '#281D32', wedge: '#34263F', active: '#D875BF', source: '#49314F', ink: '#F8EAF8', muted: '#C6A9CC', stroke: '#604767', hub: '#170F1E', hubText: '#F8EAF8', hubAccent: '#F2A9DE' },
+  }[settings.wheelTheme];
   const step = (Math.PI * 2) / wedges.length;
   const gap = 0.028;
   const labelFont = radius > 145 ? 14 : 12;
@@ -177,11 +212,15 @@ export const GlobalFormatWheel: React.FC = () => {
     <div className="fixed inset-0 z-[120]" style={{ pointerEvents: 'auto' }}>
       {/* Transparent backdrop to catch clicks away from wheel */}
       <div
-        className="absolute inset-0 bg-black/[0.04] dark:bg-black/20"
+        className={`absolute inset-0 ${isDragOverlay ? '' : 'bg-black/[0.04] dark:bg-black/20'}`}
         onPointerDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
           closeWheel();
+          if (isDragOverlay) {
+            const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { send: (channel: string) => void } } }).require;
+            electronRequire?.('electron').ipcRenderer.send('drag-overlay:finished');
+          }
         }}
       />
       <div
@@ -193,7 +232,7 @@ export const GlobalFormatWheel: React.FC = () => {
           <svg width={boxSize} height={boxSize} viewBox={`0 0 ${boxSize} ${boxSize}`} style={{ overflow: 'visible', filter: 'drop-shadow(0 24px 40px rgba(24,18,8,0.28))' }}>
             <g transform={`translate(${boxSize / 2}, ${boxSize / 2})`}>
               {/* Outer backing disc for clean solid look */}
-              <circle cx={0} cy={0} r={radius + 5} fill="var(--card)" stroke="var(--ink)" strokeWidth={1.5} />
+              <circle cx={0} cy={0} r={radius + 5} fill={wheelColors.surface} stroke={wheelColors.ink} strokeWidth={1.5} />
               {wedges.map((w, i) => {
                 const midAngle = -Math.PI / 2 + i * step;
                 const startA = midAngle - step / 2 + gap / 2;
@@ -223,8 +262,8 @@ export const GlobalFormatWheel: React.FC = () => {
                   >
                     <path
                       d={d}
-                      fill={active ? 'var(--accent)' : isSource ? 'var(--sand)' : 'var(--card)'}
-                      stroke="var(--line)"
+                      fill={active ? wheelColors.active : isSource ? wheelColors.source : wheelColors.wedge}
+                      stroke={wheelColors.stroke}
                       strokeWidth={0.75}
                     />
                     <text
@@ -235,7 +274,7 @@ export const GlobalFormatWheel: React.FC = () => {
                       fontSize={labelFont}
                       fontFamily="'JetBrains Mono', monospace"
                       fontWeight={700}
-                      fill={active ? '#fff8ee' : 'var(--ink)'}
+                      fill={active ? '#fff8ee' : wheelColors.ink}
                       style={{ pointerEvents: 'none', userSelect: 'none' }}
                     >
                       {w.label}
@@ -248,7 +287,7 @@ export const GlobalFormatWheel: React.FC = () => {
                       fontSize={8.5}
                       fontFamily="'JetBrains Mono', monospace"
                       letterSpacing="0.06em"
-                      fill={active ? '#fff3e8' : w.writeLocal === 'sibling' ? 'var(--faint)' : 'var(--muted)'}
+                      fill={active ? '#fff3e8' : wheelColors.muted}
                       style={{ pointerEvents: 'none', userSelect: 'none' }}
                     >
                       {isSource ? 're-size' : w.writeLocal === 'sibling' ? 'desk*' : famShort}
@@ -261,7 +300,7 @@ export const GlobalFormatWheel: React.FC = () => {
                 cx={0}
                 cy={0}
                 r={innerR - 4}
-                fill="var(--ink)"
+                fill={wheelColors.hub}
                 onClick={(e) => {
                   e.stopPropagation();
                 }}
@@ -272,10 +311,10 @@ export const GlobalFormatWheel: React.FC = () => {
                 y={-7}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize={centerLabel.length > 3 ? 13 : 18}
+                fontSize={conversion ? 15 : centerLabel.length > 3 ? 13 : 18}
                 fontFamily="'JetBrains Mono', monospace"
                 fontWeight={700}
-                fill="var(--paper)"
+                fill={wheelColors.hubText}
                 style={{ pointerEvents: 'none' }}
               >
                 {centerLabel}
@@ -285,13 +324,30 @@ export const GlobalFormatWheel: React.FC = () => {
                 y={12}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize={8.5}
+                fontSize={conversion ? 9 : 8.5}
                 fontFamily="'JetBrains Mono', monospace"
-                fill="var(--accent)"
+                fill={wheelColors.hubAccent}
                 style={{ pointerEvents: 'none' }}
               >
-                {wheel.pinned ? 'click' : 'release'}
+                {conversion ? `${Math.round(conversion.progress)}%` : wheel.pinned ? 'click' : 'release'}
               </text>
+              {conversion && (
+                <g className="wheel-processing">
+                  <circle cx={0} cy={0} r={innerR - 7} fill="none" stroke={wheelColors.stroke} strokeWidth={2.5} opacity={0.75} />
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={innerR - 7}
+                    fill="none"
+                    stroke={wheelColors.hubAccent}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeDasharray={`${2 * Math.PI * (innerR - 7)}`}
+                    strokeDashoffset={`${2 * Math.PI * (innerR - 7) * (1 - conversion.progress / 100)}`}
+                    transform="rotate(-90)"
+                  />
+                </g>
+              )}
             </g>
           </svg>
         </div>
@@ -301,15 +357,35 @@ export const GlobalFormatWheel: React.FC = () => {
           className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center"
           style={{ top: radius + 14 }}
         >
-          <div className="rounded-md border border-line-strong bg-card px-3 py-1.5 font-mono text-[11px] text-ink shadow-sm">
-            {hoveredWedge ? (
+          <div className="rounded-md border px-3 py-1.5 font-mono text-[11px] shadow-sm" style={{ background: wheelColors.surface, color: wheelColors.ink, borderColor: wheelColors.stroke }}>
+            {conversion ? (
               <span>
-                <span className="text-muted">→ </span>
-                <strong className="text-accent">{hoveredWedge.label}</strong>
-                <span className="text-muted"> · {hoveredDef?.name || ''}</span>
+                {conversion.total > 0 ? (
+                  <>
+                    <strong style={{ color: wheelColors.hubAccent }}>{conversion.done}/{conversion.total}</strong>
+                    <span style={{ color: wheelColors.muted }}>
+                      {' · '}
+                      {conversion.done === conversion.total
+                        ? conversion.failed
+                          ? `${conversion.failed} failed`
+                          : 'Complete'
+                        : conversion.failed
+                          ? `${conversion.failed} failed`
+                          : 'Converting locally'}
+                    </span>
+                  </>
+                ) : (
+                  <span style={{ color: wheelColors.muted }}>Preparing conversion…</span>
+                )}
+              </span>
+            ) : hoveredWedge ? (
+              <span>
+                <span style={{ color: wheelColors.muted }}>→ </span>
+                <strong style={{ color: wheelColors.hubAccent }}>{hoveredWedge.label}</strong>
+                <span style={{ color: wheelColors.muted }}> · {hoveredDef?.name || ''}</span>
               </span>
             ) : (
-              <span className="text-muted" dir={settings.language === 'ar' ? 'rtl' : 'ltr'}>
+              <span style={{ color: wheelColors.muted }} dir={settings.language === 'ar' ? 'rtl' : 'ltr'}>
                 {settings.language === 'ar' ? 'أسقط على صيغة أو اضغط · ' : 'Drop on a format or click · '}
                 {wheel.label.length > 26 ? wheel.label.slice(0, 25) + '…' : wheel.label}
               </span>
