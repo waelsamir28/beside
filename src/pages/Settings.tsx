@@ -172,8 +172,8 @@ export const Settings: React.FC = () => {
         <div className="lg:col-span-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(
             [
-              { id: 'light' as const, title: 'Paper (Light)', sub: 'Cream stock · espresso ink · tangerine' },
-              { id: 'dark' as const, title: 'Ink (Dark)', sub: 'Charcoal paper · cream ink · bright moss' },
+              { id: 'light' as const, title: language === 'ar' ? 'ورقي (فاتح)' : 'Paper (Light)', sub: language === 'ar' ? 'خلفية كريمية · نص داكن' : 'Cream stock · espresso ink · tangerine' },
+              { id: 'dark' as const, title: language === 'ar' ? 'حبر (داكن)' : 'Ink (Dark)', sub: language === 'ar' ? 'خلفية فحمية · نص فاتح' : 'Charcoal paper · cream ink · bright moss' },
             ]
           ).map((t) => {
             const active = settings.theme === t.id;
@@ -216,6 +216,74 @@ export const Settings: React.FC = () => {
         </div>
       </section>
 
+      <section className="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="flex items-center gap-2 text-ink">
+            <Sun className="h-4 w-4 text-accent" />
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'ألوان البرنامج' : 'App color theme'}</h2>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {language === 'ar' ? 'غيّر ألوان الواجهة بالكامل. يُحفظ اختيارك على هذا الجهاز.' : 'Change the accent colors across the app. Your choice is saved on this device.'}
+          </p>
+        </div>
+        <div className="lg:col-span-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([
+            ['paper', language === 'ar' ? 'ورقي' : 'Paper', '#e05226', '#f3ede2'],
+            ['ocean', language === 'ar' ? 'محيطي' : 'Ocean', '#178b9b', '#e4f3f4'],
+            ['berry', language === 'ar' ? 'توتي' : 'Berry', '#a64b91', '#f4e8f1'],
+            ['forest', language === 'ar' ? 'غابة' : 'Forest', '#466e3f', '#e5ecdF'],
+          ] as const).map(([id, label, accent, surface]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => updateSettings({ appColorTheme: id })}
+              aria-pressed={settings.appColorTheme === id}
+              className={`rounded-xl border p-3 text-start transition ${settings.appColorTheme === id ? 'border-accent ring-2 ring-accent/25' : 'border-line-strong hover:border-ink'}`}
+            >
+              <span className="flex h-12 items-center justify-center gap-2 rounded-lg border border-line" style={{ background: surface }}>
+                <span className="h-5 w-5 rounded-full" style={{ background: accent }} />
+                <span className="h-5 w-10 rounded" style={{ background: accent, opacity: 0.35 }} />
+              </span>
+              <span className="mt-2 block text-center text-xs font-semibold text-ink">{label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="flex items-center gap-2 text-ink">
+            <Languages className="h-4 w-4 text-accent" />
+            <h2 className="font-display text-2xl font-semibold">{language === 'ar' ? 'خط الواجهة' : 'Interface font'}</h2>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {language === 'ar' ? 'اختر نمط الخط. يستخدم البرنامج الخطوط المتاحة على جهازك ويعمل دون إنترنت.' : 'Choose a type style. The app uses fonts available on your device and stays offline.'}
+          </p>
+        </div>
+        <div className="lg:col-span-8 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {([
+            ['system', language === 'ar' ? 'النظام' : 'System', language === 'ar' ? 'واضح ومتوازن' : 'Clear and balanced'],
+            ['serif', language === 'ar' ? 'كلاسيكي' : 'Classic serif', language === 'ar' ? 'طابع تحريري' : 'Editorial feel'],
+            ['rounded', language === 'ar' ? 'مستدير' : 'Rounded', language === 'ar' ? 'ودود وسهل القراءة' : 'Friendly and readable'],
+            ['mono', language === 'ar' ? 'تقني' : 'Technical', language === 'ar' ? 'أحادي المسافة' : 'Monospaced'],
+          ] as const).map(([id, label, description]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => updateSettings({ fontFamily: id })}
+              aria-pressed={settings.fontFamily === id}
+              className={`rounded-lg border p-3 text-start transition ${settings.fontFamily === id ? 'border-accent bg-accent-soft/40' : 'border-line bg-card hover:border-line-strong'}`}
+            >
+              <span className={`app-font-${id} block text-base font-semibold text-ink`}>{label} — Beside 123</span>
+              <span className="mt-1 block text-xs text-muted">{description}</span>
+            </button>
+          ))}
+          <p className="text-[11px] leading-relaxed text-muted sm:col-span-2">
+            {language === 'ar' ? 'ملاحظة: لا يتم تنزيل خطوط خارجية؛ قد يختلف الخط المعروض حسب الخطوط المثبتة في نظام التشغيل.' : 'No external fonts are downloaded; the rendered typeface depends on fonts installed in your operating system.'}
+          </p>
+        </div>
+      </section>
+
       {/* Format wheel */}
       <section className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
@@ -225,12 +293,14 @@ export const Settings: React.FC = () => {
           </div>
           <p className="mt-1 text-xs leading-relaxed text-muted">{language === 'ar' ? 'اختر مفتاح إظهار الدائرة وحجمها وطريقة إسقاط الملفات.' : 'Choose the shortcut key, wheel size, and drop behavior.'}</p>
           <div className="mt-3 rounded-lg border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-muted">
-            Release the key while hovering a wedge to convert immediately. Release on the center hub to pin the wheel open and click at your own pace. Press <kbd className="kbd">Esc</kbd> to close.
+            {language === 'ar'
+              ? <>أفلت المفتاح فوق إحدى الصيغ للتحويل فورًا. أفلت فوق مركز الدائرة لإبقائها مفتوحة ثم اختر الصيغة. اضغط <kbd className="kbd">Esc</kbd> للإغلاق.</>
+              : <>Release the key while hovering a wedge to convert immediately. Release on the center hub to pin the wheel open and click at your own pace. Press <kbd className="kbd">Esc</kbd> to close.</>}
           </div>
         </div>
         <div className="lg:col-span-8 space-y-5 rounded-xl border border-line-strong bg-card p-5">
           <div>
-            <div className="mono-label mb-2 text-muted">Summon key (ignored while typing in inputs)</div>
+            <div className="mono-label mb-2 text-muted">{language === 'ar' ? 'مفتاح إظهار الدائرة (لا يعمل أثناء الكتابة في الحقول)' : 'Summon key (ignored while typing in inputs)'}</div>
             <div className="flex flex-wrap gap-2">
               {(['Ctrl', 'Space', 'Alt', 'Shift'] as const).map((k) => (
                 <button
@@ -241,7 +311,7 @@ export const Settings: React.FC = () => {
                     settings.wheelKey === k ? 'border-ink bg-ink text-paper' : 'border-line-strong bg-paper text-ink hover:border-ink'
                   }`}
                 >
-                  Hold {k === 'Alt' ? 'Alt / Option' : k}
+                  {language === 'ar' ? 'اضغط مطولًا ' : 'Hold '}{k === 'Alt' ? 'Alt / Option' : k}
                 </button>
               ))}
             </div>
@@ -257,13 +327,13 @@ export const Settings: React.FC = () => {
           </div>
 
           <div>
-            <div className="mono-label mb-2 text-muted">Wheel diameter</div>
+            <div className="mono-label mb-2 text-muted">{language === 'ar' ? 'حجم الدائرة' : 'Wheel diameter'}</div>
             <div className="grid grid-cols-3 gap-3">
               {(
                 [
-                  ['compact', 'Compact', 'Small hands & small screens'],
-                  ['default', 'Balanced', 'Recommended'],
-                  ['large', 'Spacious', 'Big trackpad sweeps'],
+                  ['compact', language === 'ar' ? 'صغير' : 'Compact', language === 'ar' ? 'للشاشات الصغيرة' : 'Small hands & small screens'],
+                  ['default', language === 'ar' ? 'متوازن' : 'Balanced', language === 'ar' ? 'موصى به' : 'Recommended'],
+                  ['large', language === 'ar' ? 'واسع' : 'Spacious', language === 'ar' ? 'مساحة أكبر' : 'Big trackpad sweeps'],
                 ] as const
               ).map(([id, name, sub]) => (
                 <button
@@ -284,6 +354,23 @@ export const Settings: React.FC = () => {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-md border border-line bg-paper px-3 py-3">
+            <div>
+              <div className="text-xs font-semibold text-ink">{language === 'ar' ? 'حركة الدائرة' : 'Wheel animation'}</div>
+              <p className="mt-1 text-[10px] text-muted">{language === 'ar' ? 'حركة الظهور ومؤشر التحويل الدوار' : 'Entrance motion and rotating conversion indicator'}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-label={language === 'ar' ? 'حركة الدائرة' : 'Wheel animation'}
+              aria-checked={settings.wheelAnimation}
+              onClick={() => updateSettings({ wheelAnimation: !settings.wheelAnimation })}
+              className={`relative h-5 w-9 shrink-0 rounded-full transition ${settings.wheelAnimation ? 'bg-moss' : 'bg-line-strong'}`}
+            >
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-card transition-all ${settings.wheelAnimation ? 'left-4.5' : 'left-0.5'}`} />
+            </button>
           </div>
 
           <div>
@@ -327,8 +414,8 @@ export const Settings: React.FC = () => {
         <div className="lg:col-span-8 space-y-3 rounded-xl border border-line-strong bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-paper px-3 py-2.5">
             <div>
-              <div className="text-xs font-semibold text-ink">Parallel conversion jobs</div>
-              <div className="font-mono text-[10px] text-muted">More workers = faster batches on multi-core CPUs</div>
+                <div className="text-xs font-semibold text-ink">{language === 'ar' ? 'مهام التحويل المتوازية' : 'Parallel conversion jobs'}</div>
+                <div className="font-mono text-[10px] text-muted">{language === 'ar' ? 'عمليات أكثر تسرّع التحويل على المعالجات متعددة الأنوية' : 'More workers = faster batches on multi-core CPUs'}</div>
             </div>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -346,8 +433,8 @@ export const Settings: React.FC = () => {
 
           {(
             [
-              ['autoConvertOnDrop', 'Auto-convert files the moment they land on drop zones', settings.autoConvertOnDrop],
-              ['keepHistory', 'Keep “Recent conversions” (filenames & sizes only) in localStorage', settings.keepHistory],
+              ['autoConvertOnDrop', language === 'ar' ? 'تحويل الملفات تلقائيًا عند إسقاطها' : 'Auto-convert files the moment they land on drop zones', settings.autoConvertOnDrop],
+              ['keepHistory', language === 'ar' ? 'حفظ سجل التحويلات الأخيرة (أسماء الملفات وأحجامها فقط)' : 'Keep “Recent conversions” (filenames & sizes only) in localStorage', settings.keepHistory],
             ] as const
           ).map(([key, label, val]) => (
             <div key={key} className="flex items-center justify-between rounded-md border border-line bg-paper px-3 py-2.5">
@@ -386,10 +473,10 @@ export const Settings: React.FC = () => {
           </div>
           <div className="mt-3 divide-y divide-line text-xs">
             {[
-              [`Hold ${settings.wheelKey === 'Alt' ? 'Alt / Option' : settings.wheelKey}`, 'Bloom wheel at cursor'],
-              ['Ctrl / Cmd + O', 'Choose files'],
-              ['Ctrl / Cmd + ,', 'Open this page'],
-              ['?', 'Shortcut sheet'],
+              [`${language === 'ar' ? 'اضغط مطولًا' : 'Hold'} ${settings.wheelKey === 'Alt' ? 'Alt / Option' : settings.wheelKey}`, language === 'ar' ? 'إظهار الدائرة عند المؤشر' : 'Bloom wheel at cursor'],
+              ['Ctrl / Cmd + O', language === 'ar' ? 'اختيار ملفات' : 'Choose files'],
+              ['Ctrl / Cmd + ,', language === 'ar' ? 'فتح الإعدادات' : 'Open this page'],
+              ['?', language === 'ar' ? 'عرض الاختصارات' : 'Shortcut sheet'],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between py-2">
                 <span className="text-muted">{v}</span>
@@ -407,8 +494,8 @@ export const Settings: React.FC = () => {
           <div className="mt-4">
             {confirmReset ? (
               <div className="flex flex-wrap items-center gap-2">
-                <PaperButton variant="primary" onClick={() => { factoryReset(); setConfirmReset(false); }}>Confirm reset</PaperButton>
-                <PaperButton variant="outline" onClick={() => setConfirmReset(false)}>Cancel</PaperButton>
+                <PaperButton variant="primary" onClick={() => { factoryReset(); setConfirmReset(false); }}>{language === 'ar' ? 'تأكيد إعادة الضبط' : 'Confirm reset'}</PaperButton>
+                <PaperButton variant="outline" onClick={() => setConfirmReset(false)}>{language === 'ar' ? 'إلغاء' : 'Cancel'}</PaperButton>
               </div>
             ) : (
               <PaperButton variant="outline" onClick={() => setConfirmReset(true)}>

@@ -133,12 +133,12 @@ export const Convert: React.FC = () => {
           <span className="mono-label text-accent">02 · {t('The conversion bench', 'مساحة تحويل الملفات')}</span>
           <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{t('Convert lots at once.', 'حوّل ملفات كثيرة دفعة واحدة.')}</h1>
           <p className="mt-2 text-sm text-muted">
-            Presets cover quality, dimensions, size caps, page ranges and save folders — and any row can override its own.
+            {t('Presets cover quality, dimensions, size caps, page ranges and save folders — and any row can override its own.', 'تتحكم الإعدادات المسبقة في الجودة والأبعاد وحجم الملف والصفحات ومجلد الحفظ، ويمكن تخصيص كل ملف على حدة.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PaperButton variant="outline" onClick={openFolderPicker}>
-            <FolderOpen className="h-4 w-4" /> Folder
+            <FolderOpen className="h-4 w-4" /> {t('Folder', 'مجلد')}
           </PaperButton>
           <PaperButton variant="primary" onClick={openFilePicker}>
             <UploadCloud className="h-4 w-4" /> Choose files
@@ -162,9 +162,9 @@ export const Convert: React.FC = () => {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-display text-2xl font-semibold text-ink">Drop files here</div>
+              <div className="font-display text-2xl font-semibold text-ink">{t('Drop files here', 'أسقط الملفات هنا')}</div>
               <p className="mt-1 text-xs text-muted">
-                Or hold <kbd className="kbd mx-0.5">Space</kbd> while dropping to use the wheel. Everything stays on this device.
+                {t('Or hold', 'أو اضغط مطولًا على')} <kbd className="kbd mx-0.5">{settings.wheelKey}</kbd> {t('while dropping to use the wheel. Everything stays on this device.', 'أثناء السحب لاستخدام الدائرة. تظل ملفاتك على هذا الجهاز.')}
               </p>
             </div>
             <div className="rounded-lg bg-sand p-2.5 text-accent">
@@ -178,19 +178,19 @@ export const Convert: React.FC = () => {
               onClick={() => addSampleJobs(BATCH_24_IDS, { autoConvert: true })}
               className="btn-tactile inline-flex items-center gap-1.5 rounded-md bg-ink px-3 py-2 text-xs font-semibold text-paper hover:opacity-90"
             >
-              <Layers className="h-3.5 w-3.5 text-accent" /> Load 24-file sample batch
+              <Layers className="h-3.5 w-3.5 text-accent" /> {t('Load 24-file sample batch', 'تحميل 24 ملفًا تجريبيًا')}
             </button>
             <button
               type="button"
               onClick={() => addSampleJobs(SAMPLE_FILES.slice(0, 12).map((s) => s.id), { autoConvert: true })}
               className="btn-tactile inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-paper px-2.5 py-2 text-xs font-medium text-ink hover:border-ink"
             >
-              <Sparkles className="h-3.5 w-3.5 text-accent" /> 12 samples
+              <Sparkles className="h-3.5 w-3.5 text-accent" /> {t('12 samples', '12 ملفًا تجريبيًا')}
             </button>
           </div>
 
           <label className="mt-4 flex cursor-pointer items-center justify-between rounded-md bg-paper px-3 py-2 text-xs">
-            <span className="font-medium text-ink">Auto-convert on drop</span>
+            <span className="font-medium text-ink">{t('Auto-convert on drop', 'التحويل تلقائيًا عند الإسقاط')}</span>
             <button
               type="button"
               role="switch"
@@ -209,9 +209,9 @@ export const Convert: React.FC = () => {
         {/* Quick target + format family shortcuts */}
         <div className="rounded-xl border border-line-strong bg-card p-5 lg:col-span-7 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="mono-label text-muted">Direct files to a target</span>
+            <span className="mono-label text-muted">{t('Direct files to a target', 'اختيار صيغة الإخراج')}</span>
             <span className="font-mono text-[10px] text-muted">
-              Click to convert {selectedJobIds.length ? `${selectedJobIds.length} selected` : 'a sample'}
+              {t('Click to convert', 'انقر للتحويل')} {selectedJobIds.length ? `${selectedJobIds.length} ${t('selected', 'محدد')}` : t('a sample', 'ملف تجريبي')}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -289,7 +289,7 @@ export const Convert: React.FC = () => {
             {!presetsOpen && <PresetSummaryChips p={presets} />}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mono-label mr-1 hidden text-muted sm:inline">Recipes:</span>
+            <span className="mono-label mr-1 hidden text-muted sm:inline">{t('Recipes:', 'إعدادات جاهزة:')}</span>
             {PRESET_PROFILES.map((pr) => (
               <button
                 key={pr.id}
@@ -313,7 +313,7 @@ export const Convert: React.FC = () => {
       <div className="mt-4 rounded-xl border border-line bg-card">
         <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
           <button type="button" onClick={() => setCliOpen((s) => !s)} className="flex items-center gap-2 font-mono text-xs font-semibold text-ink hover:text-accent">
-            <Terminal className="h-3.5 w-3.5 text-accent" /> Quick command line
+            <Terminal className="h-3.5 w-3.5 text-accent" /> {t('Quick command line', 'سطر أوامر سريع')}
             <span className="text-muted">{cliOpen ? '▲' : '▼'}</span>
           </button>
           <div className="ml-auto flex flex-wrap gap-2 font-mono text-[10px]">
@@ -338,11 +338,11 @@ export const Convert: React.FC = () => {
               <input
                 value={cliInput}
                 onChange={(e) => setCliInput(e.target.value)}
-                placeholder="*.flac --to mp3 --bitrate 320  (or press help)"
+                placeholder={t('*.flac --to mp3 --bitrate 320 (or type help)', '*.flac --to mp3 --bitrate 320 (أو اكتب help)')}
                 className={`${inputCls} min-w-[220px] flex-1`}
               />
               <PaperButton type="submit" variant="primary" size="sm">
-                Run
+                {t('Run', 'تشغيل')}
               </PaperButton>
             </form>
             {cliNote && <p className="mt-2 font-mono text-[11px] text-moss">{cliNote}</p>}
@@ -358,9 +358,9 @@ export const Convert: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="font-display text-2xl font-semibold text-ink">{t('Queue', 'قائمة الانتظار')}</h2>
               <span className="font-mono text-xs text-muted">
-                {doneJobs.length} done · {workingJobs.length} working · {queuedJobs.length} ready{errJobs.length ? ` · ${errJobs.length} error` : ''}
+                {doneJobs.length} {t('done', 'تم')} · {workingJobs.length} {t('working', 'جارٍ')} · {queuedJobs.length} {t('ready', 'جاهز')}{errJobs.length ? ` · ${errJobs.length} ${t('error', 'خطأ')}` : ''}
               </span>
-              {totalDoneBytes > 0 && <span className="font-mono text-xs font-semibold text-moss">{formatBytes(totalDoneBytes)} ready</span>}
+              {totalDoneBytes > 0 && <span className="font-mono text-xs font-semibold text-moss">{formatBytes(totalDoneBytes)} {t('ready', 'جاهز')}</span>}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -389,10 +389,10 @@ export const Convert: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1">
                 {(
                   [
-                    ['all', `All (${jobs.length})`],
-                    ['active', `In progress (${workingJobs.length + queuedJobs.length})`],
-                    ['done', `Done (${doneJobs.length})`],
-                    ['error', `Errors (${errJobs.length})`],
+                    ['all', `${t('All', 'الكل')} (${jobs.length})`],
+                    ['active', `${t('In progress', 'قيد التنفيذ')} (${workingJobs.length + queuedJobs.length})`],
+                    ['done', `${t('Done', 'مكتمل')} (${doneJobs.length})`],
+                    ['error', `${t('Errors', 'أخطاء')} (${errJobs.length})`],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -415,18 +415,18 @@ export const Convert: React.FC = () => {
                   className="inline-flex items-center gap-1 font-mono text-[11px] text-muted hover:text-ink"
                 >
                   {selectedJobIds.length ? <CheckSquare className="h-3.5 w-3.5 text-accent" /> : <Square className="h-3.5 w-3.5" />}
-                  {selectedJobIds.length ? `${selectedJobIds.length} selected` : 'Select'}
+                  {selectedJobIds.length ? `${selectedJobIds.length} ${t('selected', 'محدد')}` : t('Select', 'تحديد')}
                 </button>
                 {selectedJobIds.length > 0 && (
                   <button type="button" onClick={() => convertQueued(selectedJobIds)} className="font-mono text-[11px] text-accent hover:underline">
-                    Run selected
+                    {t('Run selected', 'تحويل المحدد')}
                   </button>
                 )}
                 <button type="button" onClick={clearFinished} className="font-mono text-[11px] text-muted hover:text-ink">
-                  Clear done
+                  {t('Clear done', 'مسح المكتمل')}
                 </button>
                 <button type="button" onClick={clearQueue} className="inline-flex items-center gap-1 font-mono text-[11px] text-muted hover:text-accent">
-                  <Trash2 className="h-3 w-3" /> Clear
+                  <Trash2 className="h-3 w-3" /> {t('Clear', 'مسح')}
                 </button>
               </div>
             </div>
@@ -455,7 +455,7 @@ export const Convert: React.FC = () => {
                 {t('Choose files', 'اختر الملفات')}
               </PaperButton>
               <PaperButton variant="outline" onClick={() => addSampleJobs(BATCH_24_IDS, { autoConvert: true })}>
-                Load 24-file sample batch
+                {t('Load 24-file sample batch', 'تحميل 24 ملفًا تجريبيًا')}
               </PaperButton>
             </div>
           </div>
@@ -465,8 +465,10 @@ export const Convert: React.FC = () => {
       </div>
 
       <p className="mt-4 px-1 font-mono text-[11px] leading-relaxed text-muted">
-        Note on paths: Beside’s macOS, Windows and Linux apps write outputs directly next to each source file (or your chosen folder).
-        In this browser-based preview, files download straight to your browser’s local download folder — unless a real folder is connected via Watch folder. Zero bytes are uploaded either way.
+        {t(
+          'Note on paths: Beside’s macOS, Windows and Linux apps write outputs directly next to each source file (or your chosen folder). In this browser-based preview, files download straight to your browser’s local download folder — unless a real folder is connected via Watch folder. Zero bytes are uploaded either way.',
+          'ملاحظة حول مكان الحفظ: تحفظ تطبيقات Beside على macOS وWindows وLinux النتائج بجوار الملف الأصلي أو في المجلد الذي اخترته. في نسخة المتصفح، تُنزّل الملفات إلى مجلد التنزيلات ما لم تربط مجلدًا من تبويب مراقبة المجلدات. لا يتم رفع أي بيانات في الحالتين.',
+        )}
       </p>
     </div>
   );

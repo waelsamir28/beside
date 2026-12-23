@@ -35,6 +35,7 @@ export const Header: React.FC = () => {
     { id: 'formats', label: translate(language, 'formats'), page: 'formats', badge: <span className="ml-1 font-mono text-[10px] text-muted">{TOTAL_FORMATS}</span> },
     { id: 'integrations', label: translate(language, 'integrations'), page: 'integrations' },
     { id: 'privacy', label: translate(language, 'privacy'), page: 'privacy' },
+    { id: 'guide', label: translate(language, 'guide'), page: 'guide' },
   ];
 
   return (
@@ -119,13 +120,14 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('settings')}
-            className={`btn-tactile inline-flex h-9 w-9 items-center justify-center rounded-md border transition ${
+            className={`btn-tactile inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-2.5 transition ${
               route.page === 'settings' ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink hover:border-line-strong'
             }`}
             title={`${translate(language, 'settings')} (Ctrl/Cmd + ,)`}
-            aria-label="Settings"
+            aria-label={translate(language, 'settings')}
           >
             <SettingsIcon className="h-4 w-4" />
+            <span className="hidden text-xs font-medium lg:inline">{translate(language, 'settings')}</span>
           </button>
 
           <button
@@ -164,7 +166,7 @@ export const Header: React.FC = () => {
           onClick={() => openFilePicker()}
           className="shrink-0 rounded-md bg-accent px-2.5 py-1.5 text-xs font-semibold text-[#fff8ee]"
         >
-          + Files
+          + {translate(language, 'chooseFiles')}
         </button>
       </div>
     </header>
@@ -181,12 +183,12 @@ export const FooterBar: React.FC = () => {
       <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5 text-moss">
-            <Lock className="h-3 w-3" /> 0 bytes uploaded
+            <Lock className="h-3 w-3" /> {language === 'ar' ? 'لم تُرفع أي بيانات' : '0 bytes uploaded'}
           </span>
           <span>·</span>
           <span>macOS · Windows · Linux</span>
           <span className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline">Hold Space for wheel</span>
+          <span className="hidden sm:inline">{language === 'ar' ? `اضغط ${settings.wheelKey} لفتح الدائرة` : `Hold ${settings.wheelKey} for wheel`}</span>
           <span className="hidden sm:inline">·</span>
           <a
             href="https://wa.me/201222357569"
@@ -203,9 +205,9 @@ export const FooterBar: React.FC = () => {
           <button type="button" onClick={() => navigate('convert')} className="hover:text-ink">
             {translate(language, 'queue')}: {jobs.length} ({done} {translate(language, 'done')}{working ? `, ${working} ${translate(language, 'working')}` : ''})
           </button>
-          <span className="hidden sm:inline">Converted this session: {formatBytes(stats.bytesConverted)}</span>
+          <span className="hidden sm:inline">{language === 'ar' ? 'حُوّل في هذه الجلسة:' : 'Converted this session:'} {formatBytes(stats.bytesConverted)}</span>
           <button type="button" onClick={() => navigate('settings')} className="hover:text-ink">
-            Summon: {settings.wheelKey}
+            {language === 'ar' ? 'اختصار الدائرة:' : 'Summon:'} {settings.wheelKey}
           </button>
         </div>
       </div>
@@ -226,6 +228,7 @@ export const GlobalOverlays: React.FC = () => {
     openWheelAt,
     settings,
   } = useApp();
+  const language = settings.language;
   const inputRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -472,12 +475,12 @@ export const GlobalOverlays: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Keyboard shortcuts"
+            aria-label={language === 'ar' ? 'اختصارات لوحة المفاتيح' : 'Keyboard shortcuts'}
           >
             <div className="flex items-start justify-between">
               <div>
-                <span className="mono-label text-accent">Quick hands</span>
-                <h3 className="mt-1 font-display text-3xl font-semibold text-ink">Shortcuts</h3>
+                <span className="mono-label text-accent">{language === 'ar' ? 'اختصارات سريعة' : 'Quick hands'}</span>
+                <h3 className="mt-1 font-display text-3xl font-semibold text-ink">{language === 'ar' ? 'الاختصارات' : 'Shortcuts'}</h3>
               </div>
               <button type="button" onClick={() => setShortcuts(false)} className="rounded p-1 text-muted hover:bg-sand hover:text-ink">
                 <X className="h-4 w-4" />
@@ -485,13 +488,13 @@ export const GlobalOverlays: React.FC = () => {
             </div>
             <div className="mt-5 divide-y divide-line text-sm">
               {[
-                ['Hold Space', 'Bloom the format wheel at your cursor'],
-                ['Drag OS files + hold Space', 'Drop straight onto a format wedge'],
-                ['Click a wedge / Enter', 'Pick highlighted format on open wheel'],
-                ['Esc', 'Dismiss wheel or dialog'],
-                ['Ctrl / Cmd + O', 'Choose files to convert'],
-                ['Ctrl / Cmd + ,', 'Open Settings'],
-                ['?', 'Toggle this sheet'],
+                [`${language === 'ar' ? 'اضغط مطولًا' : 'Hold'} ${settings.wheelKey}`, language === 'ar' ? 'إظهار دائرة الصيغ عند المؤشر' : 'Bloom the format wheel at your cursor'],
+                [`${language === 'ar' ? 'اسحب الملفات مع' : 'Drag OS files + hold'} ${settings.wheelKey}`, language === 'ar' ? 'أسقط الملف مباشرة على صيغة' : 'Drop straight onto a format wedge'],
+                [language === 'ar' ? 'انقر على صيغة / Enter' : 'Click a wedge / Enter', language === 'ar' ? 'اختيار الصيغة المحددة في الدائرة' : 'Pick highlighted format on open wheel'],
+                ['Esc', language === 'ar' ? 'إغلاق الدائرة أو النافذة' : 'Dismiss wheel or dialog'],
+                ['Ctrl / Cmd + O', language === 'ar' ? 'اختيار ملفات للتحويل' : 'Choose files to convert'],
+                ['Ctrl / Cmd + ,', language === 'ar' ? 'فتح الإعدادات' : 'Open Settings'],
+                ['?', language === 'ar' ? 'إظهار أو إخفاء هذه النافذة' : 'Toggle this sheet'],
               ].map(([k, desc]) => (
                 <div key={k} className="flex items-center justify-between py-2.5">
                   <span className="text-muted">{desc}</span>
@@ -500,7 +503,7 @@ export const GlobalOverlays: React.FC = () => {
               ))}
             </div>
             <p className="mt-4 rounded-md bg-sand/70 p-3 font-mono text-[11px] text-muted">
-              Summon key can be switched between Space, Alt and Shift in Settings.
+              {language === 'ar' ? 'يمكن تغيير مفتاح إظهار الدائرة من الإعدادات.' : 'Summon key can be switched between Ctrl, Space, Alt and Shift in Settings.'}
             </p>
           </div>
         </div>

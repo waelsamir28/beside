@@ -22,6 +22,30 @@ export const Formats: React.FC = () => {
     ebooks: t('E-books', 'الكتب الإلكترونية'),
     subtitles: t('Subtitles', 'الترجمة النصية'),
   };
+  const familyDescriptions: Record<FamilyId, [string, string]> = {
+    images: ['Still images, vectors and print-ready graphics.', 'الصور الثابتة والرسوم المتجهة والرسومات الجاهزة للطباعة.'],
+    pdf: ['Fixed-layout documents, print sheets and scanned files.', 'المستندات ثابتة التخطيط وملفات الطباعة والمستندات الممسوحة.'],
+    docs: ['Word-processing files, text, Markdown, web pages and LaTeX.', 'مستندات النصوص وMarkdown وصفحات الويب وLaTeX.'],
+    sheets: ['Workbooks, spreadsheets and tabular data.', 'المصنفات وجداول البيانات والبيانات الجدولية.'],
+    slides: ['Presentation decks and slide documents.', 'العروض التقديمية وملفات الشرائح.'],
+    audio: ['Audio recordings, voice notes and music files.', 'التسجيلات الصوتية والمذكرات الصوتية والملفات الموسيقية.'],
+    video: ['Video clips, screen recordings and camera footage.', 'مقاطع الفيديو وتسجيلات الشاشة ولقطات الكاميرا.'],
+    archives: ['Compressed folders, backups and archive bundles.', 'المجلدات المضغوطة والنسخ الاحتياطية وحزم الأرشيف.'],
+    ebooks: ['E-books, Kindle files and comic bundles.', 'الكتب الإلكترونية وملفات Kindle وحزم القصص المصورة.'],
+    subtitles: ['Caption tracks and timed subtitle files.', 'مسارات التعليقات وملفات الترجمة المتزامنة.'],
+  };
+  const familyCapabilities: Record<FamilyId, [string, string]> = {
+    images: ['Common images are encoded locally; HEIC reading depends on desktop codecs.', 'تُرمّز صيغ الصور الشائعة محليًا؛ وتتطلب قراءة HEIC محركات سطح المكتب.'],
+    pdf: ['PDF pages are rendered locally. Output depends on the selected conversion path.', 'تُعالج صفحات PDF محليًا، وتعتمد النتيجة على مسار التحويل المحدد.'],
+    docs: ['Text documents can be read locally; some office conversions use LibreOffice.', 'تُقرأ المستندات النصية محليًا؛ وقد تتطلب بعض تحويلات Office برنامج LibreOffice.'],
+    sheets: ['Spreadsheet files are parsed and written locally.', 'تُقرأ ملفات الجداول وتُكتب محليًا.'],
+    slides: ['Presentations can be generated locally; some formats use a compatible output.', 'يمكن إنشاء العروض التقديمية محليًا؛ وتستخدم بعض الصيغ مخرجات متوافقة.'],
+    audio: ['Audio decoding and encoding depend on the input codec and local browser support.', 'يعتمد فك وترميز الصوت على برنامج الترميز ودعم المتصفح المحلي.'],
+    video: ['Local video conversions depend on available codecs and supported browser APIs.', 'تعتمد تحويلات الفيديو المحلية على برامج الترميز وواجهات المتصفح المدعومة.'],
+    archives: ['Supported archive formats are packed and unpacked locally.', 'تُضغط صيغ الأرشيف المدعومة وتُفك محليًا.'],
+    ebooks: ['E-book files are packaged locally; not every book format supports every target.', 'تُعالج ملفات الكتب محليًا، ولا تدعم كل صيغة جميع أهداف التحويل.'],
+    subtitles: ['Subtitle files are parsed and converted locally.', 'تُقرأ ملفات الترجمة وتُحوّل محليًا.'],
+  };
   const [query, setQuery] = useState('');
   const [activeFam, setActiveFam] = useState<'all' | FamilyId>('all');
   const [view, setView] = useState<'grid' | 'matrix'>('grid');
@@ -141,22 +165,22 @@ export const Formats: React.FC = () => {
       {/* Legend */}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-line bg-card/80 px-4 py-2.5 font-mono text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-moss" /> Local native = encoded/decoded exactly here
+          <span className="h-2 w-2 rounded-full bg-moss" /> {t('Local native = encoded/decoded exactly here', 'محلي مباشر = ترميز وفك ترميز الصيغة على هذا الجهاز')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-accent" /> Desktop codec = native engine in Mac/Win/Linux app (preview uses open sibling or sample)
+          <span className="h-2 w-2 rounded-full bg-accent" /> {t('Desktop codec = native engine in Mac/Win/Linux app (preview uses open sibling or sample)', 'محرك سطح المكتب = محرك أصلي في تطبيق Mac أو Windows أو Linux (قد تستخدم المعاينة صيغة بديلة أو ملفًا تجريبيًا)')}
         </span>
-        <span className="ml-auto text-moss">100% offline in every case</span>
+        <span className="ml-auto text-moss">{t('100% offline in every case', 'يعمل دون اتصال بالإنترنت')}</span>
       </div>
 
       {view === 'grid' ? (
         <div className="mt-8 space-y-12">
           {visibleFamilies.length === 0 && (
             <div className="rounded-xl border border-line bg-card p-12 text-center">
-              <p className="font-display text-2xl font-semibold text-ink">No formats matched “{query}”.</p>
-              <p className="mt-2 text-sm text-muted">Try an extension like pdf, webp, mobi, ass or vtt.</p>
+              <p className="font-display text-2xl font-semibold text-ink">{t(`No formats matched “${query}”.`, `لم نعثر على صيغ تطابق «${query}».`)}</p>
+              <p className="mt-2 text-sm text-muted">{t('Try an extension like pdf, webp, mobi, ass or vtt.', 'جرّب امتدادًا مثل pdf أو webp أو mobi أو ass أو vtt.')}</p>
               <PaperButton className="mt-4" variant="outline" onClick={() => { setQuery(''); setActiveFam('all'); }}>
-                Clear search
+                {t('Clear search', 'مسح البحث')}
               </PaperButton>
             </div>
           )}
@@ -172,10 +196,10 @@ export const Formats: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="font-display text-3xl font-semibold tracking-tight text-ink">{familyNames[fam.id]}</h2>
-                      <p className="mt-0.5 text-xs text-muted">{fam.tagline}</p>
+                      <p className="mt-0.5 text-xs text-muted">{localized(language, familyDescriptions[fam.id][0], familyDescriptions[fam.id][1])}</p>
                     </div>
                   </div>
-                  <div className="max-w-xl font-mono text-[11px] leading-relaxed text-muted">{fam.localSummary}</div>
+                  <div className="max-w-xl font-mono text-[11px] leading-relaxed text-muted">{localized(language, familyCapabilities[fam.id][0], familyCapabilities[fam.id][1])}</div>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -202,20 +226,20 @@ export const Formats: React.FC = () => {
                               className={`rounded px-1.5 py-0.5 ${f.readLocal === 'native' ? 'bg-moss-soft text-moss' : 'bg-sand text-muted'}`}
                               title={f.localReason || 'Decoded locally in this browser'}
                             >
-                              {f.readLocal === 'native' ? 'Reads real files' : 'Desktop reader'}
+                              {f.readLocal === 'native' ? t('Reads real files', 'يقرأ الملفات الأصلية') : t('Desktop reader', 'قارئ سطح المكتب')}
                             </span>
                             <span
                               className={`rounded px-1.5 py-0.5 ${f.writeLocal === 'native' ? 'bg-moss-soft text-moss' : 'bg-accent-soft text-accent-deep'}`}
                               title={f.note || 'Writes exact format locally'}
                             >
-                              {f.writeLocal === 'native' ? 'Writes exact' : `Preview saves .${f.siblingExt || 'sibling'}`}
+                              {f.writeLocal === 'native' ? t('Writes exact', 'يكتب الصيغة نفسها') : t(`Preview saves .${f.siblingExt || 'sibling'}`, `تحفظ المعاينة بصيغة .${f.siblingExt || 'بديلة'}`)}
                             </span>
                           </div>
                           {f.note && <p className="mt-2 text-[11px] leading-snug text-muted">{f.note}</p>}
                         </div>
 
                         <div className="mt-4 border-t border-line pt-3">
-                          <div className="mb-1.5 font-mono text-[10px] text-muted">Convert to (sample {f.label}):</div>
+                          <div className="mb-1.5 font-mono text-[10px] text-muted">{t(`Convert to (sample ${f.label}):`, `حوّل عينة ${f.label} إلى:`)}</div>
                           <div className="flex flex-wrap gap-1.5">
                             {targets.map((t) => (
                               <button
@@ -243,12 +267,12 @@ export const Formats: React.FC = () => {
             <div className="flex items-center gap-3">
               <Info className="h-5 w-5 text-accent" />
               <div>
-                <div className="font-semibold text-ink">Have your own file of one of these formats?</div>
-                <div className="text-xs text-muted">Bring it to the bench — nothing uploads, and originals stay right where they are.</div>
+                <div className="font-semibold text-ink">{t('Have your own file of one of these formats?', 'هل لديك ملف بإحدى هذه الصيغ؟')}</div>
+                <div className="text-xs text-muted">{t('Bring it to the bench — nothing uploads, and originals stay right where they are.', 'أضفه إلى مساحة التحويل؛ لن يتم رفعه وستبقى الملفات الأصلية كما هي.')}</div>
               </div>
             </div>
             <PaperButton variant="primary" onClick={openFilePicker}>
-              <FolderInput className="h-4 w-4" /> Choose your files
+              <FolderInput className="h-4 w-4" /> {t('Choose your files', 'اختر ملفاتك')}
             </PaperButton>
           </div>
         </div>
@@ -272,7 +296,7 @@ export const Formats: React.FC = () => {
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-line bg-sand/50 font-mono text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-3">From ↓ / To →</th>
+                  <th className="px-4 py-3">{t('From ↓ / To →', 'من ↓ / إلى →')}</th>
                   {matrixTargets.map((t) => (
                     <th key={t.ext} className="px-3 py-3 text-center">
                       <span className="text-ink font-bold">{t.label}</span>
@@ -290,7 +314,7 @@ export const Formats: React.FC = () => {
                           <ExtBadge ext={src.ext} size="sm" />
                           <div>
                             <div className="text-xs font-semibold text-ink">{src.label}</div>
-                            <div className="font-mono text-[10px] text-muted">{src.readLocal === 'native' ? 'Real file OK' : 'Sample works'}</div>
+                            <div className="font-mono text-[10px] text-muted">{src.readLocal === 'native' ? t('Real file OK', 'يعمل مع الملف') : t('Sample works', 'يعمل مع عينة')}</div>
                           </div>
                         </div>
                       </td>
@@ -325,7 +349,7 @@ export const Formats: React.FC = () => {
             </table>
           </div>
           <p className="flex items-center gap-2 font-mono text-xs text-muted">
-            <ArrowRight className="h-3.5 w-3.5 text-accent" /> Click any ✓ cell to convert a sample file with that exact pair on Convert.
+            <ArrowRight className="h-3.5 w-3.5 text-accent" /> {t('Click any ✓ cell to convert a sample file with that exact pair on Convert.', 'انقر على أي علامة ✓ لتحويل عينة باستخدام زوج الصيغ المحدد.')}
           </p>
         </div>
       )}

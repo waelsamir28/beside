@@ -10,13 +10,14 @@ import { ExtBadge, StatusPill, PaperButton } from './ui';
 import { Download, Disc, SlidersHorizontal, X, RotateCcw, Check, Lock, Archive, Sparkles } from 'lucide-react';
 
 const MiniJobPresets: React.FC<{ job: Job }> = ({ job }) => {
-  const { presets, updateJobPresets, updateJobTarget } = useApp();
+  const { presets, updateJobPresets, updateJobTarget, settings } = useApp();
+  const t = (english: string, arabic: string) => localized(settings.language, english, arabic);
   const merged: Presets = { ...presets, ...job.presets };
   const sel = 'h-8 rounded border border-line-strong bg-card px-2 text-xs text-ink outline-none focus:border-accent';
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <label className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] text-muted">Quality ({merged.quality}%)</span>
+        <span className="font-mono text-[10px] text-muted">{t('Quality', 'الجودة')} ({merged.quality}%)</span>
         <input
           type="range"
           min={10}
@@ -27,37 +28,37 @@ const MiniJobPresets: React.FC<{ job: Job }> = ({ job }) => {
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] text-muted">Max dimension</span>
+        <span className="font-mono text-[10px] text-muted">{t('Max dimension', 'أقصى أبعاد')}</span>
         <select value={merged.maxDim} onChange={(e) => updateJobPresets(job.id, { maxDim: Number(e.target.value) })} className={sel}>
-          <option value={0}>Original</option>
+          <option value={0}>{t('Original', 'الأصلية')}</option>
           <option value={3840}>3840px (4K)</option>
           <option value={1920}>1920px (HD)</option>
           <option value={1280}>1280px</option>
           <option value={1024}>1024px</option>
           <option value={800}>800px</option>
-          <option value={400}>400px thumb</option>
+          <option value={400}>400px {t('thumbnail', 'مصغرة')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] text-muted">Pages</span>
+        <span className="font-mono text-[10px] text-muted">{t('Pages', 'الصفحات')}</span>
         <select
           value={merged.pageMode}
           onChange={(e) => updateJobPresets(job.id, { pageMode: e.target.value as Presets['pageMode'] })}
           className={sel}
         >
-          <option value="all">All pages</option>
-          <option value="first">First page</option>
-          <option value="range">Range…</option>
+          <option value="all">{t('All pages', 'كل الصفحات')}</option>
+          <option value="first">{t('First page', 'الصفحة الأولى')}</option>
+          <option value="range">{t('Range…', 'نطاق…')}</option>
         </select>
       </label>
       {merged.pageMode === 'range' ? (
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] text-muted">Range (1-3, 5)</span>
+          <span className="font-mono text-[10px] text-muted">{t('Range (1-3, 5)', 'النطاق (1-3، 5)')}</span>
           <input value={merged.pageRange} onChange={(e) => updateJobPresets(job.id, { pageRange: e.target.value })} className={`${sel} font-mono`} />
         </label>
       ) : (
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] text-muted">DPI (for PDF)</span>
+          <span className="font-mono text-[10px] text-muted">{t('DPI (for PDF)', 'دقة PDF')}</span>
           <select value={merged.dpi} onChange={(e) => updateJobPresets(job.id, { dpi: Number(e.target.value) })} className={sel}>
             <option value={72}>72 DPI</option>
             <option value={150}>150 DPI</option>
@@ -66,15 +67,15 @@ const MiniJobPresets: React.FC<{ job: Job }> = ({ job }) => {
         </label>
       )}
       <label className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] text-muted">Output folder</span>
+        <span className="font-mono text-[10px] text-muted">{t('Output folder', 'مجلد الإخراج')}</span>
         <select
           value={merged.outputMode}
           onChange={(e) => updateJobPresets(job.id, { outputMode: e.target.value as Presets['outputMode'] })}
           className={sel}
         >
-          <option value="beside">Beside original</option>
-          <option value="subfolder">Subfolder</option>
-          <option value="custom">Custom path</option>
+          <option value="beside">{t('Beside original', 'بجوار الملف الأصلي')}</option>
+          <option value="subfolder">{t('Subfolder', 'مجلد فرعي')}</option>
+          <option value="custom">{t('Custom path', 'مسار مخصص')}</option>
         </select>
       </label>
       <div className="flex items-end">
@@ -83,7 +84,7 @@ const MiniJobPresets: React.FC<{ job: Job }> = ({ job }) => {
           onClick={() => updateJobTarget([job.id], job.targetExt, { autoConvert: true })}
           className="btn-tactile inline-flex h-8 w-full items-center justify-center gap-1.5 rounded bg-[#466e3f] px-2 text-xs font-semibold text-[#fff8ee]"
         >
-          <Check className="h-3.5 w-3.5" /> Convert
+          <Check className="h-3.5 w-3.5" /> {t('Convert', 'تحويل')}
         </button>
       </div>
     </div>
@@ -109,6 +110,7 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
     'Check that the source file is readable and that the target format is supported. You can change the target or retry.',
     'تأكد من إمكانية قراءة الملف ومن دعم صيغة التحويل. يمكنك تغيير الصيغة أو إعادة المحاولة.'
   );
+  const t = (english: string, arabic: string) => localized(settings.language, english, arabic);
   const [expanded, setExpanded] = useState(false);
 
   const merged = { ...presets, ...job.presets };
@@ -134,10 +136,10 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
               {job.sourceName}
             </span>
             {job.isSample && (
-              <span className="rounded bg-sand px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">sample</span>
+              <span className="rounded bg-sand px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">{t('sample', 'تجريبي')}</span>
             )}
             {job.fromWatch && (
-              <span className="rounded bg-moss-soft px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-moss">watch</span>
+              <span className="rounded bg-moss-soft px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-moss">{t('watch', 'مراقبة')}</span>
             )}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[10px] text-muted">
@@ -163,7 +165,7 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
           type="button"
           onClick={openRowWheel}
           disabled={job.status === 'working'}
-          title="Click to summon the format wheel at your cursor"
+          title={t('Click to summon the format wheel at your cursor', 'انقر لإظهار دائرة الصيغ عند المؤشر')}
           className="btn-tactile group flex items-center gap-1.5 rounded-md border border-line-strong bg-paper px-2 py-1.5 font-mono text-xs font-semibold text-ink hover:border-accent disabled:opacity-50"
         >
           <Disc className="h-3.5 w-3.5 text-accent transition group-hover:rotate-90" />
@@ -180,7 +182,7 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
             <>
               <PaperButton variant="moss" size="sm" onClick={() => downloadJob(job)}>
                 <Download className="h-3.5 w-3.5" />
-                <span>Save{job.outputs && job.outputs.length > 1 ? ` (${job.outputs.length})` : ''}</span>
+                <span>{t('Save', 'حفظ')}{job.outputs && job.outputs.length > 1 ? ` (${job.outputs.length})` : ''}</span>
               </PaperButton>
               {job.outputs && job.outputs.length > 1 && (
                 <PaperButton variant="outline" size="sm" onClick={() => downloadZipOfJobs([job.id])} title="Download this job's outputs as one ZIP">
@@ -194,11 +196,11 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
             </button>
           ) : job.status === 'error' ? (
             <PaperButton variant="primary" size="sm" onClick={() => retryJob(job.id)}>
-              <RotateCcw className="h-3.5 w-3.5" /> Retry
+              <RotateCcw className="h-3.5 w-3.5" /> {t('Retry', 'إعادة المحاولة')}
             </PaperButton>
           ) : (
             <PaperButton variant="outline" size="sm" onClick={() => updateJobTarget([job.id], job.targetExt, { autoConvert: true })}>
-              Convert
+              {t('Convert', 'تحويل')}
             </PaperButton>
           )}
 
@@ -206,8 +208,8 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
             type="button"
             onClick={() => setExpanded((s) => !s)}
             className={`relative rounded p-1.5 transition ${expanded || hasOverrides ? 'bg-sand text-ink' : 'text-muted hover:bg-sand/70 hover:text-ink'}`}
-            title="Per-file presets (quality, size, pages, folder)"
-            aria-label="Toggle per-file presets"
+            title={t('Per-file presets (quality, size, pages, folder)', 'إعدادات هذا الملف (الجودة والحجم والصفحات والمجلد)')}
+            aria-label={t('Toggle per-file presets', 'تبديل إعدادات الملف')}
           >
             <SlidersHorizontal className="h-4 w-4" />
             {hasOverrides && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-accent" />}
@@ -216,8 +218,8 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
             type="button"
             onClick={() => removeJob(job.id)}
             className="rounded p-1.5 text-muted hover:bg-sand hover:text-ink"
-            title="Remove from queue"
-            aria-label="Remove job"
+            title={t('Remove from queue', 'إزالة من قائمة الانتظار')}
+            aria-label={t('Remove job', 'إزالة المهمة')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -260,11 +262,11 @@ const JobRowInner: React.FC<{ job: Job }> = ({ job }) => {
       {expanded && (
         <div className="space-y-3 border-t border-line bg-paper p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="mono-label text-muted">Presets for just this file</span>
+            <span className="mono-label text-muted">{t('Presets for just this file', 'إعدادات هذا الملف')}</span>
             <div className="flex items-center gap-3">
               {hasOverrides && (
                 <button type="button" onClick={() => resetJobPresets(job.id)} className="font-mono text-[11px] text-accent hover:underline">
-                  Reset overrides
+                  {t('Reset overrides', 'إعادة ضبط التخصيصات')}
                 </button>
               )}
             </div>

@@ -42,6 +42,106 @@
   color-scheme: dark;
 }
 
+.theme-ocean {
+  --paper: #eaf3f3;
+  --card: #f7fbfb;
+  --sand: #dcebed;
+  --sand-deep: #c9dde0;
+  --ink: #173b40;
+  --muted: #527077;
+  --faint: #82989c;
+  --line: #c6dadd;
+  --line-strong: #a7c3c8;
+  --accent: #178b9b;
+  --accent-deep: #116d79;
+  --accent-soft: #d7eff1;
+  --moss: #28725f;
+  --moss-soft: #d8eee6;
+  --stage-glow: rgba(23, 139, 155, 0.15);
+}
+.dark.theme-ocean {
+  --paper: #151d1f;
+  --card: #1d292b;
+  --sand: #273639;
+  --sand-deep: #35474a;
+  --ink: #e5f2f2;
+  --muted: #a2bfc3;
+  --faint: #718b8f;
+  --line: #34474a;
+  --line-strong: #506a6e;
+  --accent: #53c5ce;
+  --accent-deep: #80dbe1;
+  --accent-soft: #19383b;
+  --moss: #7bc9a8;
+  --moss-soft: #20352f;
+}
+.theme-berry {
+  --paper: #f3ebf2;
+  --card: #fcf7fb;
+  --sand: #e8dce7;
+  --sand-deep: #d8c8d7;
+  --ink: #352b36;
+  --muted: #756678;
+  --faint: #95879a;
+  --line: #dccedc;
+  --line-strong: #c2aec2;
+  --accent: #a64b91;
+  --accent-deep: #843a73;
+  --accent-soft: #f2dfee;
+  --moss: #6b7a46;
+  --moss-soft: #e6ead8;
+  --stage-glow: rgba(166, 75, 145, 0.15);
+}
+.dark.theme-berry {
+  --paper: #1b151d;
+  --card: #281e2c;
+  --sand: #382b3d;
+  --sand-deep: #49384e;
+  --ink: #f3eaf4;
+  --muted: #c3aec9;
+  --faint: #8f7c96;
+  --line: #44364a;
+  --line-strong: #614d68;
+  --accent: #d875bf;
+  --accent-deep: #efa1d9;
+  --accent-soft: #3c263a;
+  --moss: #b0c582;
+  --moss-soft: #303522;
+}
+.theme-forest {
+  --paper: #eef1e8;
+  --card: #f8faf3;
+  --sand: #e0e7d8;
+  --sand-deep: #ccd8c2;
+  --ink: #293629;
+  --muted: #63715c;
+  --faint: #899481;
+  --line: #d1dcc9;
+  --line-strong: #b0c1a8;
+  --accent: #466e3f;
+  --accent-deep: #355a30;
+  --accent-soft: #dfe8d6;
+  --moss: #466e3f;
+  --moss-soft: #dfe8d6;
+  --stage-glow: rgba(70, 110, 63, 0.16);
+}
+.dark.theme-forest {
+  --paper: #171d16;
+  --card: #222b20;
+  --sand: #2e392a;
+  --sand-deep: #3c4937;
+  --ink: #edf3e6;
+  --muted: #aebda3;
+  --faint: #78866f;
+  --line: #384433;
+  --line-strong: #53644b;
+  --accent: #8db37c;
+  --accent-deep: #a9cc98;
+  --accent-soft: #26351f;
+  --moss: #8db37c;
+  --moss-soft: #24311f;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
@@ -74,6 +174,23 @@ html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
+}
+
+.app-font-system {
+  --font-sans: "Inter", "Tahoma", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-display: "Fraunces", "Georgia", "Tahoma", serif;
+}
+.app-font-serif {
+  --font-sans: "Georgia", "Times New Roman", "Tahoma", serif;
+  --font-display: "Georgia", "Times New Roman", "Tahoma", serif;
+}
+.app-font-rounded {
+  --font-sans: "Trebuchet MS", "Tahoma", "Noto Sans Arabic", sans-serif;
+  --font-display: "Trebuchet MS", "Tahoma", "Noto Sans Arabic", sans-serif;
+}
+.app-font-mono {
+  --font-sans: "JetBrains Mono", "Consolas", "Tahoma", monospace;
+  --font-display: "JetBrains Mono", "Consolas", "Tahoma", monospace;
 }
 
 body {

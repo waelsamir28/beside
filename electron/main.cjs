@@ -16,7 +16,7 @@ let dragOverlayHideTimer = null;
 let restoreMainWindowAfterDrag = false;
 let dragOverlayConverting = false;
 let ctrlHeld = false;
-let dragOverlaySettings = { wheelTheme: 'paper', wheelSize: 'default', language: 'en' };
+let dragOverlaySettings = { wheelTheme: 'paper', wheelSize: 'default', wheelAnimation: true, language: 'ar' };
 let pendingDragCursor = null;
 let globalInputHook;
 let globalInputHookListeners;
@@ -415,6 +415,7 @@ function createWindow() {
     dragOverlaySettings = {
       wheelTheme: settings.wheelTheme || dragOverlaySettings.wheelTheme,
       wheelSize: settings.wheelSize || dragOverlaySettings.wheelSize,
+      wheelAnimation: settings.wheelAnimation !== false,
       language: settings.language || dragOverlaySettings.language,
     };
     if (dragOverlayWindow && !dragOverlayWindow.isDestroyed() && !dragOverlayWindow.webContents.isLoading()) {
