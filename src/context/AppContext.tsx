@@ -15,7 +15,7 @@ import type {
 } from '../types';
 import { familyIdFromExt, extOfFilename, sensibleDefaultTarget, formatByExt, TOTAL_FORMATS, FAMILIES, formatsInFamily, normalizeTargetExt } from '../data/formats';
 import { DEFAULT_PRESETS, SAMPLE_FILES, SAMPLE_MAP } from '../data/presets';
-import { runConversion, buildOutputPath } from '../lib/converters';
+import { runConversion, buildOutputPath, formatOutputBase } from '../lib/converters';
 import { baseName } from '../lib/textmodels';
 import { zipSync } from 'fflate';
 
@@ -220,6 +220,22 @@ function inferSampleKindForExt(ext: string): NonNullable<Job['sampleKind']> {
     case 'subtitles':
       return 'subs';
   }
+}
+
+function getDesktopFilePath(file: File): string | undefined {
+  const legacyPath = (file as File & { path?: string }).path;
+  const electronRequire = (window as Window & {
+    require?: (id: string) => { webUtils: { getPathForFile: (file: File) => string } };
+  }).require;
+  if (electronRequire) {
+    try {
+      const filePath = electronRequire('electron').webUtils.getPathForFile(file);
+      if (filePath) return filePath;
+    } catch (error) {
+      if (!legacyPath) throw error;
+    }
+  }
+  return legacyPath || undefined;
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -484,7 +500,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const minDelay = new Promise((r) => setTimeout(r, currentJob.file ? 260 : 420));
 
       try {
-        const [res] = await Promise.all([runConversion(currentJob, mergedPresets, onRealProgress), minDelay]);
+        const convert = async () => {
+          const sourcePath = currentJob.file ? getDesktopFilePath(currentJob.file) : undefined;
+          const electronRequire = (window as Window & {
+            require?: (id: string) => {
+              ipcRenderer: {
+                invoke: (channel: string, payload: unknown) => Promise<{ outputName: string; outputData: number[] } | null>;
+              };
+            };
+          }).require;
+          if (sourcePath && electronRequire) {
+            const converted = await electronRequire('electron').ipcRenderer.invoke('libreoffice:convert', {
+              sourcePath,
+              targetExt: currentJob.targetExt,
+            });
+            if (converted) {
+              const bytes = new Uint8Array(converted.outputData);
+              const blob = new Blob([bytes.buffer as ArrayBuffer]);
+              onRealProgress(96);
+              return {
+                outputs: [{
+                  name: `${formatOutputBase(currentJob.sourceName, mergedPresets)}.${currentJob.targetExt}`,
+                  ext: currentJob.targetExt,
+                  size: blob.size,
+                  blob,
+                }],
+              };
+            }
+          }
+          return runConversion(currentJob, mergedPresets, onRealProgress);
+        };
+        const [res] = await Promise.all([convert(), minDelay]);
         clearInterval(timer);
         if (cancelledRef.current.has(jobId)) return;
         const durationMs = Math.max(28, Math.round(performance.now() - startT));
@@ -602,7 +648,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const targetExt = opts.targetExt ? normalizeTargetExt(opts.targetExt) : sensibleDefaultTarget(sourceExt);
         const id = uid('job');
         ids.push(id);
-        const sourcePath = (file as File & { path?: string }).path;
+        const sourcePath = getDesktopFilePath(file);
         const sourceDir = sourcePath?.replace(/[\\/][^\\/]*$/, '') || '~/Downloads';
         return {
           id,

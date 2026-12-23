@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import PresetsPanel from '../components/PresetsPanel';
 import { PaperButton } from '../components/ui';
@@ -8,7 +8,32 @@ import { translate } from '../i18n';
 export const Settings: React.FC = () => {
   const { settings, updateSettings, presets, updatePresets, resetPresets, factoryReset, pushToast } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [libreOfficePath, setLibreOfficePath] = useState<string | null | undefined>(undefined);
   const language = settings.language;
+
+  useEffect(() => {
+    const electronRequire = (window as Window & {
+      require?: (id: string) => { ipcRenderer: { invoke: (channel: string) => Promise<string | null> } };
+    }).require;
+    if (!electronRequire) {
+      setLibreOfficePath(null);
+      return;
+    }
+    let active = true;
+    electronRequire('electron').ipcRenderer.invoke('libreoffice:available')
+      .then((installPath) => {
+        if (active) setLibreOfficePath(installPath);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setLibreOfficePath(null);
+          pushToast({ title: 'Could not check LibreOffice', body: error instanceof Error ? error.message : 'Please try again.', tone: 'accent' });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [pushToast]);
 
   const chooseOutputFolder = async () => {
     const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { invoke: (channel: string) => Promise<string | null> } } }).require;
@@ -85,6 +110,31 @@ export const Settings: React.FC = () => {
           <p className="font-mono text-[10px] leading-relaxed text-muted">
             {language === 'ar' ? 'تكامل قائمة الزر الأيمن يعمل في نسخة ويندوز المثبتة، ويُسجّل لحساب المستخدم الحالي فقط.' : 'The context-menu integration is available in the installed Windows app and applies only to your user account.'}
           </p>
+          <div className="rounded-md border border-line bg-paper px-3 py-3 text-xs">
+            <div className="font-semibold text-ink">{language === 'ar' ? 'محرك LibreOffice' : 'LibreOffice conversion engine'}</div>
+            {libreOfficePath ? (
+              <p className="mt-1 break-all font-mono text-[10px] text-muted">
+                {language === 'ar' ? 'تم اكتشافه — التحويل المكتبي يستخدم LibreOffice.' : 'Detected — office document conversions use LibreOffice.'}
+                <br />{libreOfficePath}
+              </p>
+            ) : (
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                {libreOfficePath === undefined
+                  ? (language === 'ar' ? 'جارٍ التحقق...' : 'Checking...')
+                  : (language === 'ar' ? 'لم يتم اكتشاف LibreOffice. ثبّته لتفعيل تحويلات مستندات Office الإضافية؛ بقية المحولات المحلية تظل متاحة.' : 'LibreOffice was not detected. Install it for additional Office document conversions; other local converters remain available.')}
+              </p>
+            )}
+            {!libreOfficePath && (
+              <a
+                href="https://www.libreoffice.org/download/download-libreoffice/"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block font-semibold text-accent underline underline-offset-2"
+              >
+                {language === 'ar' ? 'تنزيل LibreOffice الرسمي' : 'Download LibreOffice'}
+              </a>
+            )}
+          </div>
         </div>
       </section>
 

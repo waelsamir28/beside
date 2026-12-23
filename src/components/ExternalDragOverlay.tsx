@@ -4,20 +4,21 @@ import { GlobalFormatWheel } from './FormatWheel';
 import type { AppSettings, LanguageMode } from '../types';
 
 type ConversionProgress = { progress: number; done: number; total: number; failed: number };
-type OverlayIpcPayload = ConversionProgress | Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode };
 type ElectronBridge = {
   ipcRenderer: {
     send: (channel: string, value?: unknown) => void;
-    on: (channel: string, listener: (_event: unknown, payload: OverlayIpcPayload) => void) => void;
-    removeListener: (channel: string, listener: (_event: unknown, payload: OverlayIpcPayload) => void) => void;
+    on: <T>(channel: string, listener: (_event: unknown, payload: T) => void) => void;
+    removeListener: <T>(channel: string, listener: (_event: unknown, payload: T) => void) => void;
   };
 };
 
 export const ExternalDragOverlay: FC = () => {
-  const { openWheelAt, wheel, settings, updateSettings } = useApp();
+  const { openWheelAt, wheel, settings, updateSettings, setWheelPos, closeWheel } = useApp();
   const [conversion, setConversion] = useState<ConversionProgress | null>(null);
   const wheelOpenRef = useRef(wheel.open);
+  const wheelHasFilesRef = useRef(!!wheel.filePayload?.length);
   wheelOpenRef.current = wheel.open;
+  wheelHasFilesRef.current = !!wheel.filePayload?.length;
 
   useEffect(() => {
     document.documentElement.classList.add('drag-overlay-window');
@@ -35,16 +36,31 @@ export const ExternalDragOverlay: FC = () => {
         .filter((file): file is File => file !== null);
     };
     const openForFiles = (event: DragEvent) => {
-      if (wheelOpenRef.current) return true;
       const files = filesFromTransfer(event.dataTransfer);
       if (!files.length) return false;
+      if (wheelHasFilesRef.current) return true;
       wheelOpenRef.current = true;
+      wheelHasFilesRef.current = true;
       openWheelAt(event.clientX, event.clientY, {
         pinned: true,
         filePayload: files,
         label: files.length === 1 ? files[0].name : `${files.length} dragged files`,
       });
       return true;
+    };
+    const onCursor = (_event: unknown, point: { x: number; y: number }) => {
+      if (wheelOpenRef.current) {
+        setWheelPos(point.x, point.y);
+        return;
+      }
+      wheelOpenRef.current = true;
+      wheelHasFilesRef.current = false;
+      openWheelAt(point.x, point.y, {
+        pinned: true,
+        sourceExts: ['pdf'],
+        sampleIds: [],
+        label: settings.language === 'ar' ? 'اسقط الملف لعرض صِيَغه' : 'Drop a file to see its formats',
+      });
     };
     const onDragEnter = (event: DragEvent) => {
       if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
@@ -61,11 +77,13 @@ export const ExternalDragOverlay: FC = () => {
       if (event.key !== 'Escape') return;
       ipc?.send('drag-overlay:finished');
     };
-    const onProgress = (_event: unknown, payload: OverlayIpcPayload) => {
-      if ('progress' in payload) {
-        setConversion(payload);
-        return;
-      }
+    const onCancelled = (_event: unknown, _payload: { status: 'unavailable' }) => {
+      closeWheel();
+      wheelOpenRef.current = false;
+      wheelHasFilesRef.current = false;
+      setConversion(null);
+    };
+    const onSettings = (_event: unknown, payload: Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode }) => {
       const next = {
         ...(payload.wheelTheme && payload.wheelTheme !== settings.wheelTheme ? { wheelTheme: payload.wheelTheme } : {}),
         ...(payload.wheelSize && payload.wheelSize !== settings.wheelSize ? { wheelSize: payload.wheelSize } : {}),
@@ -77,18 +95,32 @@ export const ExternalDragOverlay: FC = () => {
     window.addEventListener('dragenter', onDragEnter);
     window.addEventListener('dragover', onDragOver);
     window.addEventListener('keydown', onKeyDown);
-    ipc?.on('drag-overlay:conversion-progress', onProgress);
-    ipc?.on('settings:update', onProgress);
+    const onConversionProgress = (_event: unknown, payload: ConversionProgress) => setConversion(payload);
+    const onCursorEvent = (_event: unknown, point: { x: number; y: number }) => onCursor(_event, point);
+    const onReset = () => {
+      closeWheel();
+      wheelOpenRef.current = false;
+      wheelHasFilesRef.current = false;
+      setConversion(null);
+    };
+    ipc?.on<ConversionProgress>('drag-overlay:conversion-progress', onConversionProgress);
+    ipc?.on<{ x: number; y: number }>('drag-overlay:cursor', onCursorEvent);
+    ipc?.on<{ status: 'unavailable' }>('drag-overlay:cancelled', onCancelled);
+    ipc?.on<undefined>('drag-overlay:reset', onReset);
+    ipc?.on<Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode }>('settings:update', onSettings);
     return () => {
       document.documentElement.classList.remove('drag-overlay-window');
       document.body.classList.remove('drag-overlay-window');
       window.removeEventListener('dragenter', onDragEnter);
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('keydown', onKeyDown);
-      ipc?.removeListener('drag-overlay:conversion-progress', onProgress);
-      ipc?.removeListener('settings:update', onProgress);
+      ipc?.removeListener<ConversionProgress>('drag-overlay:conversion-progress', onConversionProgress);
+      ipc?.removeListener<{ x: number; y: number }>('drag-overlay:cursor', onCursorEvent);
+      ipc?.removeListener<{ status: 'unavailable' }>('drag-overlay:cancelled', onCancelled);
+      ipc?.removeListener<undefined>('drag-overlay:reset', onReset);
+      ipc?.removeListener<Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode }>('settings:update', onSettings);
     };
-  }, [openWheelAt, settings.wheelTheme, settings.wheelSize, settings.language, updateSettings]);
+  }, [openWheelAt, setWheelPos, closeWheel, settings.wheelTheme, settings.wheelSize, settings.language, updateSettings]);
 
   return <GlobalFormatWheel conversion={conversion} />;
 };

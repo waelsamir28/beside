@@ -153,16 +153,23 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
       if (files.length) {
         if (picked) {
           if (isDragOverlay) {
-            const filePaths = files
-              .map((file) => (file as File & { path?: string }).path)
-              .filter((filePath): filePath is string => !!filePath);
             const electronRequire = (window as Window & {
-              require?: (id: string) => { ipcRenderer: { send: (channel: string, value: unknown) => void } };
+              require?: (id: string) => {
+                ipcRenderer: { send: (channel: string, value: unknown) => void };
+                webUtils: { getPathForFile: (file: File) => string };
+              };
             }).require;
-            if (filePaths.length === files.length) {
+            let resolvedFilePaths: string[] = [];
+            try {
+              const electron = electronRequire?.('electron');
+              resolvedFilePaths = files.map((file) => electron?.webUtils.getPathForFile(file) || '');
+            } catch {
+              resolvedFilePaths = [];
+            }
+            if (resolvedFilePaths.length === files.length && resolvedFilePaths.every(Boolean)) {
               const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
               electronRequire?.('electron').ipcRenderer.send('drag-overlay:converting', { requestId });
-              electronRequire?.('electron').ipcRenderer.send('drag-overlay:convert', { filePaths, targetExt: picked, requestId });
+              electronRequire?.('electron').ipcRenderer.send('drag-overlay:convert', { filePaths: resolvedFilePaths, targetExt: picked, requestId });
             } else {
               electronRequire?.('electron').ipcRenderer.send('drag-overlay:error', 'Windows did not provide a local path for the dropped file.');
               closeWheel();
