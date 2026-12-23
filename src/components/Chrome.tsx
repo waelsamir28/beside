@@ -264,13 +264,14 @@ export const GlobalOverlays: React.FC = () => {
     if (!electronRequire) return;
     const ipc = (electronRequire('electron') as {
         ipcRenderer: {
-          on: (channel: string, listener: (_event: unknown, payload: { filePaths: string[]; targetExt: string } | string) => void) => void;
-          removeListener: (channel: string, listener: (_event: unknown, payload: { filePaths: string[]; targetExt: string } | string) => void) => void;
+          on: (channel: string, listener: (_event: unknown, payload: { filePaths: string[]; targetExt: string; source?: string; requestId?: string } | string) => void) => void;
+          removeListener: (channel: string, listener: (_event: unknown, payload: { filePaths: string[]; targetExt: string; source?: string; requestId?: string } | string) => void) => void;
+          send: (channel: string, payload: unknown) => void;
         };
       }).ipcRenderer;
     const fs = electronRequire('fs') as { readFileSync: (filePath: string) => Uint8Array };
     const path = electronRequire('path') as { basename: (filePath: string) => string };
-    const onOpenFiles = (_event: unknown, request: { filePaths: string[]; targetExt: string } | string) => {
+    const onOpenFiles = (_event: unknown, request: { filePaths: string[]; targetExt: string; source?: string; requestId?: string } | string) => {
       if (typeof request === 'string') {
         pushToast({ title: 'Windows integration error', body: request, tone: 'accent' });
         return;
@@ -282,11 +283,14 @@ export const GlobalOverlays: React.FC = () => {
           return file;
         });
         if (!files.length) return;
-        addRealFiles(files, { targetExt: request.targetExt, autoConvert: true, autoSave: true });
+        const jobIds = addRealFiles(files, { targetExt: request.targetExt, autoConvert: true, autoSave: true });
+        if (request.source === 'drag-overlay' && request.requestId) {
+          ipc.send('drag-overlay:jobs-started', { requestId: request.requestId, jobIds });
+        }
         navigate('convert');
         pushToast({
           title: `Converting ${files.length} file${files.length === 1 ? '' : 's'} to ${request.targetExt.toUpperCase()}`,
-          body: 'Started from the Windows right-click menu. The result will be saved beside the original.',
+          body: 'Dropped onto the format wheel. The result will be saved beside the original.',
           tone: 'accent',
         });
       } catch (error) {

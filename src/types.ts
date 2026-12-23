@@ -2,6 +2,7 @@ import type { FamilyId } from './data/formats';
 
 export type ThemeMode = 'light' | 'dark';
 export type LanguageMode = 'en' | 'ar';
+export type WheelTheme = 'paper' | 'ocean' | 'berry';
 
 export type PageId = 'home' | 'convert' | 'formats' | 'integrations' | 'privacy' | 'settings';
 
@@ -41,8 +42,9 @@ export interface Presets {
 export interface AppSettings {
   theme: ThemeMode;
   language: LanguageMode;
-  wheelKey: 'Space' | 'Alt' | 'Shift';
+  wheelKey: 'Ctrl' | 'Space' | 'Alt' | 'Shift';
   wheelSize: 'compact' | 'default' | 'large';
+  wheelTheme: WheelTheme;
   autoConvertOnDrop: boolean;
   concurrency: number;
   keepHistory: boolean;

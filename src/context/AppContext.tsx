@@ -138,11 +138,25 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
+function loadSettings(): AppSettings {
+  const settings = loadJson('beside:settings', DEFAULT_SETTINGS);
+  try {
+    if (localStorage.getItem('beside:ctrl-wheel-migrated') !== '1') {
+      if (settings.wheelKey === 'Space') settings.wheelKey = 'Ctrl';
+      localStorage.setItem('beside:ctrl-wheel-migrated', '1');
+    }
+  } catch {
+    // Keep the loaded settings if browser storage is unavailable.
+  }
+  return settings;
+}
+
 const DEFAULT_SETTINGS: AppSettings = {
   theme: typeof window !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light',
   language: 'en',
-  wheelKey: 'Space',
+  wheelKey: 'Ctrl',
   wheelSize: 'default',
+  wheelTheme: 'paper',
   autoConvertOnDrop: true,
   concurrency: 4,
   keepHistory: true,
@@ -209,7 +223,7 @@ function inferSampleKindForExt(ext: string): NonNullable<Job['sampleKind']> {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<AppSettings>(() => loadJson('beside:settings', DEFAULT_SETTINGS));
+  const [settings, setSettings] = useState<AppSettings>(loadSettings);
   const [presets, setPresets] = useState<Presets>(() => loadJson('beside:presets', DEFAULT_PRESETS));
   const [route, setRoute] = useState<Route>({ page: 'home' });
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -285,6 +299,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const cancelledRef = useRef<Set<string>>(new Set());
   const wheelRef = useRef(wheel);
   wheelRef.current = wheel;
+  const ctrlSummonTimerRef = useRef<number | null>(null);
   const mouseRef = useRef({ x: typeof window !== 'undefined' ? window.innerWidth / 2 : 600, y: typeof window !== 'undefined' ? window.innerHeight * 0.4 : 350 });
   const nativeDragFilesRef = useRef<File[]>([]);
   const routeRef = useRef(route);
@@ -322,8 +337,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       startOnLogin: settings.startOnLogin,
       notifyOnComplete: settings.notifyOnComplete,
       contextMenuEnabled: settings.contextMenuEnabled,
+      wheelKey: settings.wheelKey,
+      wheelTheme: settings.wheelTheme,
+      wheelSize: settings.wheelSize,
+      language: settings.language,
     });
   }, [settings]);
+
+  useEffect(() => {
+    const electronRequire = (window as Window & {
+      require?: (id: string) => {
+        ipcRenderer: {
+          send: (channel: string, payload: unknown) => void;
+          on: (channel: string, listener: () => void) => void;
+          removeListener: (channel: string, listener: () => void) => void;
+        };
+      };
+    }).require;
+    const ipc = electronRequire?.('electron').ipcRenderer;
+    const sendState = () => ipc?.send(
+      'drag-overlay:conversion-state',
+      jobs.map(({ id, status, progress }) => ({ id, status, progress }))
+    );
+    sendState();
+    ipc?.on('drag-overlay:refresh-state', sendState);
+    return () => ipc?.removeListener('drag-overlay:refresh-state', sendState);
+  }, [jobs]);
 
   useEffect(() => {
     try {
@@ -894,6 +933,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Global keyboard shortcuts for summon wheel
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.key !== 'Control' && ctrlSummonTimerRef.current !== null) {
+        window.clearTimeout(ctrlSummonTimerRef.current);
+        ctrlSummonTimerRef.current = null;
+      }
       const tag = (e.target as HTMLElement)?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement)?.isContentEditable;
       if (isTyping) return;
@@ -919,13 +962,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const summonKey = settingsRef.current.wheelKey;
       const matchesKey =
-        summonKey === 'Space'
+        summonKey === 'Ctrl'
+          ? e.key === 'Control'
+          : summonKey === 'Space'
           ? e.code === 'Space' || e.key === ' '
           : summonKey === 'Alt'
             ? e.key === 'Alt'
             : e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight';
 
-      if (matchesKey && !e.metaKey && !e.ctrlKey && (summonKey !== 'Shift' || !e.metaKey)) {
+      if (matchesKey && !e.metaKey && (summonKey === 'Ctrl' || !e.ctrlKey) && (summonKey !== 'Shift' || !e.metaKey)) {
+        if (summonKey === 'Ctrl') {
+          if (e.repeat || wheelRef.current.open) return;
+          ctrlSummonTimerRef.current = window.setTimeout(() => {
+            ctrlSummonTimerRef.current = null;
+            if (wheelRef.current.open) return;
+            const wJobIds = selectedJobIds.length ? selectedJobIds : [];
+            openWheelAt(mouseRef.current.x, mouseRef.current.y, {
+              jobIds: wJobIds,
+              sampleIds: routeRef.current.page === 'home' && !selectedJobIds.length ? sandpitIds : [],
+            });
+          }, 140);
+          return;
+        }
         if (summonKey === 'Space' || summonKey === 'Alt') e.preventDefault();
         if (e.repeat) return;
         if (wheelRef.current.open) return;
@@ -939,8 +997,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const up = (e: KeyboardEvent) => {
       const summonKey = settingsRef.current.wheelKey;
+      if (summonKey === 'Ctrl' && e.key === 'Control' && ctrlSummonTimerRef.current !== null) {
+        window.clearTimeout(ctrlSummonTimerRef.current);
+        ctrlSummonTimerRef.current = null;
+      }
       const isSummonRelease =
-        summonKey === 'Space' ? e.code === 'Space' || e.key === ' ' : summonKey === 'Alt' ? e.key === 'Alt' : e.key === 'Shift';
+        summonKey === 'Ctrl'
+          ? e.key === 'Control'
+          : summonKey === 'Space'
+            ? e.code === 'Space' || e.key === ' '
+            : summonKey === 'Alt'
+              ? e.key === 'Alt'
+              : e.key === 'Shift';
       if (isSummonRelease && wheelRef.current.open && !wheelRef.current.pinned) {
         if (hoveredWheelExtRef.current) {
           chooseWheelTarget(hoveredWheelExtRef.current);
@@ -955,6 +1023,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      if (ctrlSummonTimerRef.current !== null) {
+        window.clearTimeout(ctrlSummonTimerRef.current);
+        ctrlSummonTimerRef.current = null;
+      }
     };
   }, [closeWheel, openWheelAt, openFilePicker, navigate, sandpitIds, selectedJobIds, chooseWheelTarget]);
 

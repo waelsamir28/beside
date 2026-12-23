@@ -84,6 +84,13 @@ body {
   overflow-x: hidden;
 }
 
+html.drag-overlay-window,
+body.drag-overlay-window {
+  min-height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+}
+
 /* Tactile paper grain */
 .paper-grain {
   position: relative;
@@ -184,6 +191,26 @@ body {
 }
 .wheel-bloom {
   animation: wheel-bloom 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes wheel-processing {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wheel-processing-glow {
+  50% { filter: drop-shadow(0 0 14px var(--accent)); }
+}
+
+.wheel-processing {
+  transform-origin: center;
+  animation: wheel-processing 9s linear infinite, wheel-processing-glow 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-bloom,
+  .wheel-processing {
+    animation: none !important;
+  }
 }
 
 .wedge-g {

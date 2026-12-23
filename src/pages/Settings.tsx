@@ -182,7 +182,7 @@ export const Settings: React.FC = () => {
           <div>
             <div className="mono-label mb-2 text-muted">Summon key (ignored while typing in inputs)</div>
             <div className="flex flex-wrap gap-2">
-              {(['Space', 'Alt', 'Shift'] as const).map((k) => (
+              {(['Ctrl', 'Space', 'Alt', 'Shift'] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -195,6 +195,15 @@ export const Settings: React.FC = () => {
                 </button>
               ))}
             </div>
+            <p className="mt-3 font-mono text-[10px] leading-relaxed text-muted">
+              {language === 'ar'
+                ? settings.wheelKey === 'Ctrl'
+                  ? 'في تطبيق ويندوز، اسحب الملف مع الضغط على Ctrl لعرض الدائرة فوق النوافذ الأخرى. يظل Beside قيد التشغيل في شريط النظام.'
+                  : 'عرض دائرة السحب من مستكشف ويندوز يحتاج اختيار Ctrl كمفتاح الإظهار.'
+                : settings.wheelKey === 'Ctrl'
+                  ? 'In the Windows app, hold Ctrl while dragging a file to show the wheel over other windows. Beside stays running in the system tray.'
+                  : 'To show the wheel while dragging from Windows Explorer, choose Ctrl as the summon key.'}
+            </p>
           </div>
 
           <div>
@@ -225,6 +234,33 @@ export const Settings: React.FC = () => {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div>
+            <div className="mono-label mb-2 text-muted">{language === 'ar' ? 'ثيم الدائرة' : 'Wheel theme'}</div>
+            <div className="grid grid-cols-3 gap-3">
+              {([
+                ['paper', language === 'ar' ? 'ورقي' : 'Paper', '#FBF7EF', '#E05226', '#1E1C18'],
+                ['ocean', language === 'ar' ? 'محيطي' : 'Ocean', '#EAF6F7', '#178B9B', '#15383D'],
+                ['berry', language === 'ar' ? 'توتي' : 'Berry', '#281D32', '#D875BF', '#F8EAF8'],
+              ] as const).map(([id, name, surface, accent, ink]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => updateSettings({ wheelTheme: id })}
+                  aria-pressed={settings.wheelTheme === id}
+                  className={`rounded-lg border p-3 text-left transition ${settings.wheelTheme === id ? 'border-accent ring-2 ring-accent/25' : 'border-line hover:border-line-strong'}`}
+                >
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2" style={{ background: surface, borderColor: ink }}>
+                    <div className="h-5 w-5 rounded-full border-4" style={{ borderColor: accent }} />
+                  </div>
+                  <div className="mt-2 text-center text-xs font-semibold text-ink">{name}</div>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 font-mono text-[10px] text-muted">
+              {language === 'ar' ? 'تظهر الدائرة بحركة انبثاق، وتدور مع مؤشر تقدم حي أثناء التحويل.' : 'The wheel blooms in, then rotates with a live progress indicator while converting.'}
+            </p>
           </div>
         </div>
       </section>
@@ -300,7 +336,7 @@ export const Settings: React.FC = () => {
           </div>
           <div className="mt-3 divide-y divide-line text-xs">
             {[
-              [`Hold ${settings.wheelKey === 'Space' ? 'Space' : settings.wheelKey}`, 'Bloom wheel at cursor'],
+              [`Hold ${settings.wheelKey === 'Alt' ? 'Alt / Option' : settings.wheelKey}`, 'Bloom wheel at cursor'],
               ['Ctrl / Cmd + O', 'Choose files'],
               ['Ctrl / Cmd + ,', 'Open this page'],
               ['?', 'Shortcut sheet'],
