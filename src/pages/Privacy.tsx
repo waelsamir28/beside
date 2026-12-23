@@ -66,29 +66,29 @@ export const Privacy: React.FC = () => {
             </span>
           </div>
           <div className="font-mono text-xs opacity-90">
-            Browser navigator.onLine: <strong>{String(isOnline)}</strong> · Simulated unplug: <strong>{String(simulatedOffline)}</strong>
+            {t('Browser navigator.onLine:', 'حالة اتصال المتصفح:')} <strong>{String(isOnline)}</strong> · {t('Simulated unplug:', 'محاكاة فصل الاتصال:')} <strong>{String(simulatedOffline)}</strong>
           </div>
         </div>
 
         <div className="grid grid-cols-1 divide-y divide-line lg:grid-cols-3 lg:divide-x lg:divide-y-0">
           <div className="p-5 space-y-2">
-            <span className="mono-label text-muted">Upload requests containing payloads</span>
+            <span className="mono-label text-muted">{t('Upload requests containing payloads', 'طلبات رفع الملفات')}</span>
             <div className="font-display text-5xl font-semibold text-moss">{uploadRequestsCount}</div>
-            <p className="font-mono text-[11px] text-muted">Audited live via fetch() hooks on this page — zero POST bodies, ever.</p>
+            <p className="font-mono text-[11px] text-muted">{t('Audited live via fetch() hooks on this page — zero POST bodies, ever.', 'تتم مراقبة الطلبات في هذه الصفحة — لا تُرسل محتويات الملفات مطلقًا.')}</p>
           </div>
           <div className="p-5 space-y-2">
-            <span className="mono-label text-muted">Where your bytes go</span>
-            <div className="font-display text-5xl font-semibold text-ink">RAM → Disk</div>
-            <p className="font-mono text-[11px] text-muted">ArrayBuffer to local encoders. Memory released when the job clears.</p>
+            <span className="mono-label text-muted">{t('Where your bytes go', 'أين تُعالج بياناتك')}</span>
+            <div className="font-display text-5xl font-semibold text-ink">{t('RAM → Disk', 'الذاكرة → القرص')}</div>
+            <p className="font-mono text-[11px] text-muted">{t('ArrayBuffer to local encoders. Memory released when the job clears.', 'تُرسل البيانات إلى أدوات ترميز محلية وتُحرر الذاكرة بعد اكتمال المهمة.')}</p>
           </div>
           <div className="flex flex-col justify-center gap-2.5 bg-sand/40 p-5">
             <PaperButton variant="primary" onClick={runOfflineProof}>
-              <Cpu className="h-4 w-4" /> Run conversion in OFFLINE mode
+              <Cpu className="h-4 w-4" /> {t('Run conversion in OFFLINE mode', 'جرّب التحويل دون اتصال')}
             </PaperButton>
             <PaperButton variant="outline" onClick={() => setSimulatedOffline(!simulatedOffline)}>
-              {simulatedOffline ? 'Restore network indicator' : 'Simulate pulling Wi-Fi plug'}
+              {simulatedOffline ? t('Restore network indicator', 'استعادة مؤشر الاتصال') : t('Simulate pulling Wi-Fi plug', 'محاكاة فصل شبكة Wi-Fi')}
             </PaperButton>
-            <p className="font-mono text-[10px] text-muted">You can also disconnect real Wi-Fi on your computer and try it.</p>
+            <p className="font-mono text-[10px] text-muted">{t('You can also disconnect real Wi-Fi on your computer and try it.', 'يمكنك أيضًا فصل Wi-Fi من جهازك وتجربة التحويل.')}</p>
           </div>
         </div>
 
@@ -128,36 +128,36 @@ export const Privacy: React.FC = () => {
         <div className="mt-5 grid grid-cols-1 items-center gap-4 md:grid-cols-5">
           <div className="rounded-lg border border-line-strong bg-paper p-4 text-center">
             <FolderCheck className="mx-auto h-6 w-6 text-ink" />
-            <div className="mt-2 font-mono text-xs font-semibold text-ink">YOUR FOLDER</div>
+            <div className="mt-2 font-mono text-xs font-semibold text-ink">{t('YOUR FOLDER', 'مجلدك')}</div>
             <div className="mt-1 font-mono text-[10px] text-muted">~/Documents/Paper<br />~/Pictures/Spring</div>
           </div>
 
           <div className="flex flex-col items-center justify-center font-mono text-xs text-moss">
             <span className="text-xl">→</span>
-            <span className="mt-1 text-[10px]">reads locally</span>
+            <span className="mt-1 text-[10px]">{t('reads locally', 'قراءة محلية')}</span>
           </div>
 
           <div className="rounded-lg border-2 border-ink bg-ink p-4 text-center text-paper">
             <Cpu className="mx-auto h-6 w-6 text-accent" />
-            <div className="mt-2 font-mono text-xs font-bold">BESIDE LOCAL ENGINES</div>
+            <div className="mt-2 font-mono text-xs font-bold">{t('BESIDE LOCAL ENGINES', 'محركات Beside المحلية')}</div>
             <div className="mt-1 font-mono text-[10px] opacity-75">Codecs · Layout · PDF · Audio</div>
           </div>
 
           <div className="flex flex-col items-center justify-center font-mono text-xs text-moss">
             <span className="text-xl">→</span>
-            <span className="mt-1 text-[10px]">writes beside</span>
+            <span className="mt-1 text-[10px]">{t('writes beside', 'حفظ بجوار الأصل')}</span>
           </div>
 
           <div className="rounded-lg border-2 border-moss bg-moss-soft/40 p-4 text-center">
             <Check className="mx-auto h-6 w-6 text-moss" />
-            <div className="mt-2 font-mono text-xs font-semibold text-moss">SAME FOLDER</div>
+            <div className="mt-2 font-mono text-xs font-semibold text-moss">{t('SAME FOLDER', 'المجلد نفسه')}</div>
             <div className="mt-1 font-mono text-[10px] text-muted">report.docx<br />photo.webp</div>
           </div>
         </div>
 
         <div className="mt-6 flex items-center justify-center gap-3 rounded-lg border border-dashed border-line-strong py-3 font-mono text-xs text-muted">
           <CloudOff className="h-4 w-4 text-accent" />
-          <span>The cloud is not in the circuit — no account, no token, no server endpoint.</span>
+          <span>{t('The cloud is not in the circuit — no account, no token, no server endpoint.', 'لا يعتمد البرنامج على السحابة — لا حساب ولا رمز دخول ولا خادم.')}</span>
         </div>
       </div>
 
@@ -198,15 +198,15 @@ export const Privacy: React.FC = () => {
       {/* Cross-platform matrix */}
       <div className="mt-10 overflow-hidden rounded-xl border border-line-strong bg-card">
         <div className="border-b border-line bg-sand/40 px-5 py-3">
-          <h3 className="font-display text-2xl font-semibold text-ink">Cross-platform local engines</h3>
+          <h3 className="font-display text-2xl font-semibold text-ink">{t('Cross-platform local engines', 'محركات محلية متعددة الأنظمة')}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
             <thead className="border-b border-line font-mono text-[10px] uppercase tracking-wider text-muted">
               <tr>
-                <th className="px-5 py-3">Family</th>
-                <th className="px-4 py-3">Desktop app (macOS / Windows / Linux)</th>
-                <th className="px-4 py-3">This browser preview</th>
+                <th className="px-5 py-3">{t('Family', 'العائلة')}</th>
+                <th className="px-4 py-3">{t('Desktop app (macOS / Windows / Linux)', 'تطبيق سطح المكتب (macOS / Windows / Linux)')}</th>
+                <th className="px-4 py-3">{t('This browser preview', 'معاينة المتصفح')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -232,9 +232,9 @@ export const Privacy: React.FC = () => {
       {/* Local storage wipe */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-sand/40 p-5">
         <div>
-          <div className="text-sm font-semibold text-ink">Your local data on this browser</div>
+          <div className="text-sm font-semibold text-ink">{t('Your local data on this browser', 'بياناتك المحلية في هذا المتصفح')}</div>
           <p className="mt-0.5 text-xs text-muted">
-            Saved right now: theme ({settings.theme}), presets, wheel key ({settings.wheelKey}) and recent conversion history (filenames &amp; sizes only).
+            {t(`Saved right now: theme (${settings.theme}), presets, wheel key (${settings.wheelKey}) and recent conversion history (filenames & sizes only).`, `المحفوظ حاليًا: المظهر (${settings.theme}) والإعدادات ومفتاح الدائرة (${settings.wheelKey}) وسجل التحويلات (الأسماء والأحجام فقط).`)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -244,7 +244,7 @@ export const Privacy: React.FC = () => {
               clearRecent();
             }}
           >
-            Clear history only
+            {t('Clear history only', 'مسح السجل فقط')}
           </PaperButton>
           {confirmWipe ? (
             <PaperButton
@@ -254,11 +254,11 @@ export const Privacy: React.FC = () => {
                 setConfirmWipe(false);
               }}
             >
-              Confirm — wipe all local settings &amp; history
+              {t('Confirm — wipe all local settings & history', 'تأكيد — مسح كل الإعدادات والسجل')}
             </PaperButton>
           ) : (
             <PaperButton variant="outline" onClick={() => setConfirmWipe(true)}>
-              <Trash2 className="h-3.5 w-3.5 text-accent" /> Wipe local data…
+              <Trash2 className="h-3.5 w-3.5 text-accent" /> {t('Wipe local data…', 'مسح البيانات المحلية…')}
             </PaperButton>
           )}
         </div>

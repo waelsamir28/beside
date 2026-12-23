@@ -61,6 +61,7 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
   const { wheel, closeWheel, chooseWheelTarget, hoveredWheelExtRef, settings, addRealFiles, addSampleJobs, navigate, pushToast } = useApp();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const isDragOverlay = new URLSearchParams(window.location.search).has('drag-overlay');
+  const ar = settings.language === 'ar';
   const centerRef = useRef({ cx: 0, cy: 0, radius: 158, innerR: 52 });
 
   const primaryExt = wheel.sourceExts[0] || 'pdf';
@@ -235,7 +236,7 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
         style={{ left: cx, top: cy, width: 0, height: 0, zIndex: 121 }}
         onPointerMove={(e) => computeHoverFromPoint(e.clientX, e.clientY)}
       >
-        <div className="wheel-bloom relative" style={{ left: -boxSize / 2, top: -boxSize / 2, width: boxSize, height: boxSize }}>
+        <div className={`${settings.wheelAnimation ? 'wheel-bloom' : ''} relative`} style={{ left: -boxSize / 2, top: -boxSize / 2, width: boxSize, height: boxSize }}>
           <svg width={boxSize} height={boxSize} viewBox={`0 0 ${boxSize} ${boxSize}`} style={{ overflow: 'visible', filter: 'drop-shadow(0 24px 40px rgba(24,18,8,0.28))' }}>
             <g transform={`translate(${boxSize / 2}, ${boxSize / 2})`}>
               {/* Outer backing disc for clean solid look */}
@@ -336,10 +337,10 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
                 fill={wheelColors.hubAccent}
                 style={{ pointerEvents: 'none' }}
               >
-                {conversion ? `${Math.round(conversion.progress)}%` : wheel.pinned ? 'click' : 'release'}
+                {conversion ? `${Math.round(conversion.progress)}%` : wheel.pinned ? (ar ? 'انقر' : 'click') : (ar ? 'أفلت' : 'release')}
               </text>
               {conversion && (
-                <g className="wheel-processing">
+                <g className={settings.wheelAnimation ? 'wheel-processing' : undefined}>
                   <circle cx={0} cy={0} r={innerR - 7} fill="none" stroke={wheelColors.stroke} strokeWidth={2.5} opacity={0.75} />
                   <circle
                     cx={0}
@@ -374,15 +375,15 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
                       {' · '}
                       {conversion.done === conversion.total
                         ? conversion.failed
-                          ? `${conversion.failed} failed`
-                          : 'Complete'
+                          ? `${conversion.failed} ${ar ? 'فشل' : 'failed'}`
+                          : ar ? 'اكتمل' : 'Complete'
                         : conversion.failed
-                          ? `${conversion.failed} failed`
-                          : 'Converting locally'}
+                          ? `${conversion.failed} ${ar ? 'فشل' : 'failed'}`
+                          : ar ? 'جارٍ التحويل محليًا' : 'Converting locally'}
                     </span>
                   </>
                 ) : (
-                  <span style={{ color: wheelColors.muted }}>Preparing conversion…</span>
+                  <span style={{ color: wheelColors.muted }}>{ar ? 'جارٍ تجهيز التحويل…' : 'Preparing conversion…'}</span>
                 )}
               </span>
             ) : hoveredWedge ? (
@@ -393,14 +394,14 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
               </span>
             ) : (
               <span style={{ color: wheelColors.muted }} dir={settings.language === 'ar' ? 'rtl' : 'ltr'}>
-                {settings.language === 'ar' ? 'أسقط على صيغة أو اضغط · ' : 'Drop on a format or click · '}
+                {ar ? 'أسقط على صيغة أو انقر · ' : 'Drop on a format or click · '}
                 {wheel.label.length > 26 ? wheel.label.slice(0, 25) + '…' : wheel.label}
               </span>
             )}
           </div>
           {hoveredWedge?.writeLocal === 'sibling' && (
             <div className="mt-1 font-mono text-[10px] text-accent">
-              * Desktop codec — browser preview saves closest local format
+              {ar ? '* محرك سطح المكتب — تحفظ معاينة المتصفح أقرب صيغة محلية' : '* Desktop codec — browser preview saves closest local format'}
             </div>
           )}
         </div>

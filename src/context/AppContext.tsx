@@ -153,10 +153,13 @@ function loadSettings(): AppSettings {
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: typeof window !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-  language: 'en',
+  appColorTheme: 'paper',
+  fontFamily: 'system',
+  language: 'ar',
   wheelKey: 'Ctrl',
   wheelSize: 'default',
   wheelTheme: 'paper',
+  wheelAnimation: true,
   autoConvertOnDrop: true,
   concurrency: 4,
   keepHistory: true,
@@ -346,6 +349,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem('beside:theme', settings.theme);
     } catch {}
     document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+    document.documentElement.classList.remove('theme-paper', 'theme-ocean', 'theme-berry', 'theme-forest');
+    document.documentElement.classList.add(`theme-${settings.appColorTheme}`);
+    document.documentElement.classList.remove('app-font-system', 'app-font-serif', 'app-font-rounded', 'app-font-mono');
+    document.documentElement.classList.add(`app-font-${settings.fontFamily}`);
     document.documentElement.lang = settings.language;
     document.documentElement.dir = settings.language === 'ar' ? 'rtl' : 'ltr';
     const electronRequire = (window as Window & { require?: (id: string) => { ipcRenderer: { send: (channel: string, value: unknown) => void } } }).require;
@@ -356,6 +363,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       wheelKey: settings.wheelKey,
       wheelTheme: settings.wheelTheme,
       wheelSize: settings.wheelSize,
+      wheelAnimation: settings.wheelAnimation,
       language: settings.language,
     });
   }, [settings]);

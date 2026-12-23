@@ -83,10 +83,11 @@ export const ExternalDragOverlay: FC = () => {
       wheelHasFilesRef.current = false;
       setConversion(null);
     };
-    const onSettings = (_event: unknown, payload: Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode }) => {
+    const onSettings = (_event: unknown, payload: Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize' | 'wheelAnimation'>> & { language?: LanguageMode }) => {
       const next = {
         ...(payload.wheelTheme && payload.wheelTheme !== settings.wheelTheme ? { wheelTheme: payload.wheelTheme } : {}),
         ...(payload.wheelSize && payload.wheelSize !== settings.wheelSize ? { wheelSize: payload.wheelSize } : {}),
+        ...(payload.wheelAnimation !== undefined && payload.wheelAnimation !== settings.wheelAnimation ? { wheelAnimation: payload.wheelAnimation } : {}),
         ...(payload.language && payload.language !== settings.language ? { language: payload.language } : {}),
       };
       if (Object.keys(next).length) updateSettings(next);
@@ -107,7 +108,7 @@ export const ExternalDragOverlay: FC = () => {
     ipc?.on<{ x: number; y: number }>('drag-overlay:cursor', onCursorEvent);
     ipc?.on<{ status: 'unavailable' }>('drag-overlay:cancelled', onCancelled);
     ipc?.on<undefined>('drag-overlay:reset', onReset);
-    ipc?.on<Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode }>('settings:update', onSettings);
+    ipc?.on<Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize' | 'wheelAnimation'>> & { language?: LanguageMode }>('settings:update', onSettings);
     return () => {
       document.documentElement.classList.remove('drag-overlay-window');
       document.body.classList.remove('drag-overlay-window');
@@ -118,7 +119,7 @@ export const ExternalDragOverlay: FC = () => {
       ipc?.removeListener<{ x: number; y: number }>('drag-overlay:cursor', onCursorEvent);
       ipc?.removeListener<{ status: 'unavailable' }>('drag-overlay:cancelled', onCancelled);
       ipc?.removeListener<undefined>('drag-overlay:reset', onReset);
-      ipc?.removeListener<Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize'>> & { language?: LanguageMode }>('settings:update', onSettings);
+      ipc?.removeListener<Partial<Pick<AppSettings, 'wheelTheme' | 'wheelSize' | 'wheelAnimation'>> & { language?: LanguageMode }>('settings:update', onSettings);
     };
   }, [openWheelAt, setWheelPos, closeWheel, settings.wheelTheme, settings.wheelSize, settings.language, updateSettings]);
 

@@ -95,7 +95,7 @@ export const Home: React.FC = () => {
       <div className="mt-10 overflow-hidden rounded-xl border border-line-strong bg-card shadow-[0_20px_50px_-40px_var(--paper-shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sand/60 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:px-5">
           <span>01 — {translate(language, 'dropStage')}</span>
-          <span>{TOTAL_FORMATS} formats · {TOTAL_FAMILIES} families · Saves beside original</span>
+          <span>{TOTAL_FORMATS} {t('formats', 'صيغة')} · {TOTAL_FAMILIES} {t('families', 'عائلة')} · {t('Saves beside original', 'الحفظ بجوار الأصل')}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12">
@@ -142,7 +142,7 @@ export const Home: React.FC = () => {
                 </div>
 
                 <div className="pt-1">
-                  <div className="mono-label mb-2 text-[10px] text-muted">One-click sample conversions (real local files):</div>
+                  <div className="mono-label mb-2 text-[10px] text-muted">{t('One-click sample conversions (real local files):', 'تحويلات تجريبية بنقرة واحدة:')}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       { label: 'HEIC → JPG', sample: 'sample-1', to: 'jpg' },
@@ -171,7 +171,7 @@ export const Home: React.FC = () => {
                     <img src={stillLifeUrl} alt="Still life of paper, moss notebook and orange ceramics" className="h-full w-full object-cover" />
                     <div className="absolute inset-x-0 bottom-0 bg-card/95 px-3 py-2 font-mono text-[10px] text-ink">
                       <div className="font-semibold">studio-still-life.jpg</div>
-                      <div className="text-muted">Original · untouched</div>
+                      <div className="text-muted">{t('Original · untouched', 'الأصل · دون تغيير')}</div>
                     </div>
                   </div>
                 </div>
@@ -179,13 +179,13 @@ export const Home: React.FC = () => {
                 <div className="absolute right-1 top-6 w-[150px] rotate-6 rounded-lg border border-line-strong bg-card p-3 shadow-lg sm:right-0 sm:w-[172px]">
                   <div className="flex items-center justify-between">
                     <ExtBadge ext="webp" size="sm" />
-                    <span className="font-mono text-[9px] font-bold text-moss">SAME FOLDER</span>
+                    <span className="font-mono text-[9px] font-bold text-moss">{t('SAME FOLDER', 'المجلد نفسه')}</span>
                   </div>
                   <div className="mt-2 truncate font-mono text-[11px] font-semibold text-ink">studio-still-life.webp</div>
-                  <div className="mt-1 font-mono text-[10px] text-moss">Saved beside ✓</div>
+                  <div className="mt-1 font-mono text-[10px] text-moss">{t('Saved beside ✓', 'حُفظ بجوار الأصل ✓')}</div>
                 </div>
                 <div className="absolute -bottom-2 left-0 rotate-3 rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-[10px] text-muted shadow-sm">
-                  <span className="text-accent font-semibold">0 B</span> uploaded
+                  <span className="text-accent font-semibold">0 B</span> {t('uploaded', 'تم رفعها')}
                 </div>
               </div>
             </div>
@@ -193,10 +193,10 @@ export const Home: React.FC = () => {
             {/* Status row */}
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 font-mono text-[11px] text-muted">
               <span className="inline-flex items-center gap-1.5 text-moss">
-                <Lock className="h-3 w-3" /> Saved beside original by default
+                <Lock className="h-3 w-3" /> {t('Saved beside original by default', 'الحفظ بجوار الملف الأصلي افتراضيًا')}
               </span>
-              <span>Quality 85% · Balanced</span>
-              <span>Never overwrite originals</span>
+              <span>{t('Quality 85% · Balanced', 'الجودة 85% · متوازنة')}</span>
+              <span>{t('Never overwrite originals', 'لن يتم استبدال الملفات الأصلية')}</span>
             </div>
           </div>
 
@@ -205,13 +205,13 @@ export const Home: React.FC = () => {
             <div>
               <div className="flex items-center justify-between">
                 <span className="mono-label text-accent">02 — {t('Wheel at your cursor', 'دائرة الصيغ عند المؤشر')}</span>
-                <span className="font-mono text-[10px] text-muted">Hold &amp; release or click</span>
+                <span className="font-mono text-[10px] text-muted">{t('Hold & release or click', 'اضغط مطولًا ثم أفلت أو انقر')}</span>
               </div>
               <h3 className="mt-3 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
-                Pick files below. Hold <span className="whitespace-nowrap rounded border border-line-strong bg-card px-2 font-mono text-xl align-middle">Space</span>, drop on a format.
+                {t('Pick files below. Hold', 'اختر الملفات أدناه. اضغط مطولًا على')} <span className="whitespace-nowrap rounded border border-line-strong bg-card px-2 font-mono text-xl align-middle">{settings.wheelKey}</span>{t(', drop on a format.', 'ثم أفلت فوق الصيغة.')}
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Select sample files here, or drag one chip onto a quick format. Press Space anywhere — the wheel blooms right where your cursor is.
+                {t('Select sample files here, or drag one chip onto a quick format. Press', 'حدد ملفات تجريبية هنا أو اسحب ملفًا إلى صيغة سريعة. اضغط')} {settings.wheelKey} {t('anywhere — the wheel blooms right where your cursor is.', 'من أي مكان لتظهر الدائرة عند المؤشر.')}
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-2">
@@ -231,7 +231,7 @@ export const Home: React.FC = () => {
                         setSelectedSand((prev) => (prev.includes(sid) ? prev : [...prev, sid]));
                         pushToast({
                           title: `Dragging ${s.name}`,
-                          body: 'Hold Space for the wheel, or drop on a target chip to the left.',
+                          body: `${t('Hold', 'اضغط مطولًا على')} ${settings.wheelKey} ${t('for the wheel, or drop on a target chip to the left.', 'لإظهار الدائرة أو أسقط على صيغة التحويل يسارًا.')}`,
                           tone: 'ink',
                         });
                       }}
@@ -239,7 +239,7 @@ export const Home: React.FC = () => {
                       className={`group flex cursor-grab items-center gap-2 rounded-md border p-2 text-left transition active:cursor-grabbing ${
                         selected ? 'border-ink bg-card ring-1 ring-ink' : 'border-line bg-card/70 hover:border-line-strong'
                       }`}
-                      title="Click to select for Space wheel · Drag chip onto format"
+                      title={t('Click to select for the format wheel · Drag chip onto a format', 'انقر للتحديد للدائرة · اسحب الملف إلى صيغة')}
                     >
                       <ExtBadge ext={s.ext} size="sm" />
                       <div className="min-w-0 flex-1">
@@ -254,8 +254,8 @@ export const Home: React.FC = () => {
               {/* Quick target chips — also accept dropped sample chips */}
               <div className="mt-4">
                 <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-muted">
-                  <span>QUICK DROP TARGETS</span>
-                  <span>Drag sample chips onto these</span>
+                  <span>{t('QUICK DROP TARGETS', 'صيغ التحويل السريع')}</span>
+                  <span>{t('Drag sample chips onto these', 'اسحب الملفات التجريبية إليها')}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {quickTargets.map((ext) => (
@@ -267,10 +267,10 @@ export const Home: React.FC = () => {
 
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <PaperButton variant="primary" className="flex-1" onClick={() => summonForSamples(false)}>
-                <Disc className="h-4 w-4" /> Summon wheel now
+                <Disc className="h-4 w-4" /> {t('Summon wheel now', 'إظهار الدائرة الآن')}
               </PaperButton>
               <PaperButton variant="outline" onClick={() => summonForSamples(true)} title="Pin the wheel open until you click a format">
-                <MousePointerClick className="h-4 w-4" /> Pin it
+                <MousePointerClick className="h-4 w-4" /> {t('Pin it', 'تثبيت الدائرة')}
               </PaperButton>
             </div>
           </div>

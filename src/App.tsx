@@ -7,6 +7,7 @@ import { Formats } from './pages/Formats';
 import { Integrations } from './pages/Integrations';
 import { Privacy } from './pages/Privacy';
 import { Settings } from './pages/Settings';
+import { Guide } from './pages/Guide';
 import { ExternalDragOverlay } from './components/ExternalDragOverlay';
 
 function PageSwitch() {
@@ -22,6 +23,8 @@ function PageSwitch() {
       return <Integrations />;
     case 'privacy':
       return <Privacy />;
+    case 'guide':
+      return <Guide />;
     case 'settings':
       return <Settings />;
     default:

@@ -3,8 +3,10 @@ import type { FamilyId } from './data/formats';
 export type ThemeMode = 'light' | 'dark';
 export type LanguageMode = 'en' | 'ar';
 export type WheelTheme = 'paper' | 'ocean' | 'berry';
+export type AppColorTheme = 'paper' | 'ocean' | 'berry' | 'forest';
+export type FontFamily = 'system' | 'serif' | 'rounded' | 'mono';
 
-export type PageId = 'home' | 'convert' | 'formats' | 'integrations' | 'privacy' | 'settings';
+export type PageId = 'home' | 'convert' | 'formats' | 'integrations' | 'privacy' | 'guide' | 'settings';
 
 export type IntegrationTab = 'watch' | 'menu' | 'cli';
 
@@ -41,10 +43,13 @@ export interface Presets {
 
 export interface AppSettings {
   theme: ThemeMode;
+  appColorTheme: AppColorTheme;
+  fontFamily: FontFamily;
   language: LanguageMode;
   wheelKey: 'Ctrl' | 'Space' | 'Alt' | 'Shift';
   wheelSize: 'compact' | 'default' | 'large';
   wheelTheme: WheelTheme;
+  wheelAnimation: boolean;
   autoConvertOnDrop: boolean;
   concurrency: number;
   keepHistory: boolean;

@@ -3,6 +3,8 @@ import type { Presets } from '../types';
 import { QUALITY_PRESETS, SIZE_OPTIONS, MAX_SIZE_OPTIONS } from '../data/presets';
 import { formatByExt } from '../data/formats';
 import { FolderOpen, FileCheck2, RotateCcw } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { localized } from '../i18n';
 
 const SelectWrap: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <label className="flex flex-col gap-1.5">
@@ -40,6 +42,8 @@ const PresetsPanel: React.FC<{
   previewDir?: string;
   previewTargetExt?: string;
 }> = ({ values, onChange, onReset, previewName = 'Field-Notes-Moss.pdf', previewDir = '~/Documents/Fieldwork', previewTargetExt = 'docx' }) => {
+  const { settings } = useApp();
+  const t = (english: string, arabic: string) => localized(settings.language, english, arabic);
   const targetDef = formatByExt(previewTargetExt);
   const tExt = targetDef?.ext || previewTargetExt;
   const srcBase = previewName.replace(/\.[^.]+$/, '');
@@ -60,7 +64,7 @@ const PresetsPanel: React.FC<{
         {/* Quality */}
         <div className="border-b md:border-r border-line p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="mono-label text-muted">01 · Quality</span>
+            <span className="mono-label text-muted">01 · {t('Quality', 'الجودة')}</span>
             <span className="font-mono text-xs font-semibold text-ink">{values.quality}%</span>
           </div>
           <div className="grid grid-cols-4 gap-1">
@@ -87,17 +91,17 @@ const PresetsPanel: React.FC<{
             value={values.quality}
             onChange={(e) => onChange({ qualityPreset: 'custom', quality: Number(e.target.value) })}
             className="w-full"
-            aria-label="Custom quality percentage"
+            aria-label={t('Custom quality percentage', 'نسبة الجودة المخصصة')}
           />
           <p className="text-[11px] leading-relaxed text-muted">
-            {QUALITY_PRESETS.find((q) => q.id === values.qualityPreset)?.hint || 'Custom quality — set to taste for JPEG, WebP & PDF.'}
+            {settings.language === 'ar' ? 'استخدم شريط التمرير لضبط جودة صور JPEG وWebP وملفات PDF.' : QUALITY_PRESETS.find((q) => q.id === values.qualityPreset)?.hint || 'Custom quality — set to taste for JPEG, WebP & PDF.'}
           </p>
         </div>
 
         {/* Size */}
         <div className="border-b xl:border-r border-line p-4 space-y-2.5">
-          <span className="mono-label text-muted">02 · Size & pixels</span>
-          <SelectWrap label="Max dimension">
+          <span className="mono-label text-muted">02 · {t('Size & pixels', 'الحجم والأبعاد')}</span>
+          <SelectWrap label={t('Max dimension', 'أقصى أبعاد')}>
             <select value={values.maxDim} onChange={(e) => onChange({ maxDim: Number(e.target.value) })} className={selectCls}>
               {SIZE_OPTIONS.map((s) => (
                 <option key={s.maxDim} value={s.maxDim}>
@@ -106,7 +110,7 @@ const PresetsPanel: React.FC<{
               ))}
             </select>
           </SelectWrap>
-          <SelectWrap label="Max file size cap">
+          <SelectWrap label={t('Max file size cap', 'الحد الأقصى لحجم الملف')}>
             <select value={values.maxSizeKB} onChange={(e) => onChange({ maxSizeKB: Number(e.target.value) })} className={selectCls}>
               {MAX_SIZE_OPTIONS.map((s) => (
                 <option key={s.kb} value={s.kb}>
@@ -119,13 +123,13 @@ const PresetsPanel: React.FC<{
 
         {/* Pages */}
         <div className="border-b md:border-r border-line p-4 space-y-2.5">
-          <span className="mono-label text-muted">03 · Pages & sheets</span>
+          <span className="mono-label text-muted">03 · {t('Pages & sheets', 'الصفحات والجداول')}</span>
           <div className="grid grid-cols-3 gap-1">
             {(
               [
-                ['all', 'All'],
-                ['first', 'First'],
-                ['range', 'Range'],
+                ['all', t('All', 'الكل')],
+                ['first', t('First', 'الأولى')],
+                ['range', t('Range', 'نطاق')],
               ] as const
             ).map(([id, lbl]) => (
               <button
@@ -150,13 +154,13 @@ const PresetsPanel: React.FC<{
                 aria-label="Page range e.g. 1-3, 5"
               />
             ) : (
-              <span className="font-mono text-xs text-muted">{values.pageMode === 'all' ? 'Every page' : 'Page 1 only'}</span>
+              <span className="font-mono text-xs text-muted">{values.pageMode === 'all' ? t('Every page', 'كل الصفحات') : t('Page 1 only', 'الصفحة الأولى فقط')}</span>
             )}
             <select
               value={values.dpi}
               onChange={(e) => onChange({ dpi: Number(e.target.value) })}
               className={`${selectCls} flex-1`}
-              title="DPI for rasterizing PDF pages"
+              title={t('DPI for rasterizing PDF pages', 'دقة تحويل صفحات PDF إلى صور')}
             >
               <option value={72}>72 DPI (web)</option>
               <option value={150}>150 DPI (print)</option>
@@ -169,23 +173,23 @@ const PresetsPanel: React.FC<{
               onClick={() => onChange({ sheetMode: 'all' })}
               className={`flex-1 rounded border px-1.5 py-1 font-mono text-[10px] ${values.sheetMode === 'all' ? 'border-ink bg-sand text-ink' : 'border-line text-muted'}`}
             >
-              All sheets
+              {t('All sheets', 'كل الأوراق')}
             </button>
             <button
               type="button"
               onClick={() => onChange({ sheetMode: 'first' })}
               className={`flex-1 rounded border px-1.5 py-1 font-mono text-[10px] ${values.sheetMode === 'first' ? 'border-ink bg-sand text-ink' : 'border-line text-muted'}`}
             >
-              First sheet
+              {t('First sheet', 'الورقة الأولى')}
             </button>
           </div>
         </div>
 
         {/* Audio / subs / archive */}
         <div className="border-b border-line p-4 space-y-2.5">
-          <span className="mono-label text-muted">04 · Media & packs</span>
+          <span className="mono-label text-muted">04 · {t('Media & packs', 'الوسائط والأرشيفات')}</span>
           <div className="grid grid-cols-2 gap-2">
-            <SelectWrap label="MP3 rate">
+            <SelectWrap label={t('MP3 rate', 'معدل MP3')}>
               <select value={values.audioBitrate} onChange={(e) => onChange({ audioBitrate: Number(e.target.value) })} className={selectCls}>
                 <option value={128}>128 kbps</option>
                 <option value={192}>192 kbps</option>
@@ -193,7 +197,7 @@ const PresetsPanel: React.FC<{
                 <option value={320}>320 kbps</option>
               </select>
             </SelectWrap>
-            <SelectWrap label="Sample rate">
+            <SelectWrap label={t('Sample rate', 'معدل العينات')}>
               <select value={values.sampleRate} onChange={(e) => onChange({ sampleRate: Number(e.target.value) })} className={selectCls}>
                 <option value={22050}>22.05 kHz</option>
                 <option value={44100}>44.1 kHz</option>
@@ -203,7 +207,7 @@ const PresetsPanel: React.FC<{
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted">Sub shift (ms)</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted">{t('Subtitle shift (ms)', 'إزاحة الترجمة (مللي ثانية)')}</span>
               <input
                 type="number"
                 step={100}
@@ -212,7 +216,7 @@ const PresetsPanel: React.FC<{
                 className={inputCls}
               />
             </label>
-            <SelectWrap label="ZIP level">
+            <SelectWrap label={t('ZIP level', 'مستوى ضغط ZIP')}>
               <select
                 value={values.archiveLevel}
                 onChange={(e) => onChange({ archiveLevel: Number(e.target.value) })}
@@ -232,11 +236,11 @@ const PresetsPanel: React.FC<{
         <div className="lg:col-span-7 p-4 space-y-3 lg:border-r border-line">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="mono-label text-muted flex items-center gap-1.5">
-              <FolderOpen className="h-3.5 w-3.5" /> Where results land
+              <FolderOpen className="h-3.5 w-3.5" /> {t('Where results land', 'مكان حفظ النتائج')}
             </span>
             {onReset && (
               <button type="button" onClick={onReset} className="inline-flex items-center gap-1 font-mono text-[11px] text-muted hover:text-ink">
-                <RotateCcw className="h-3 w-3" /> Reset presets
+                <RotateCcw className="h-3 w-3" /> {t('Reset presets', 'إعادة ضبط الإعدادات')}
               </button>
             )}
           </div>
@@ -244,9 +248,9 @@ const PresetsPanel: React.FC<{
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {(
               [
-                { id: 'beside', title: 'Beside original', sub: 'Same folder as source' },
-                { id: 'subfolder', title: 'Subfolder', sub: 'Inside a Converted/' },
-                { id: 'custom', title: 'Custom folder', sub: 'Pick your own path' },
+                { id: 'beside', title: t('Beside original', 'بجوار الملف الأصلي'), sub: t('Same folder as source', 'في مجلد الملف الأصلي') },
+                { id: 'subfolder', title: t('Subfolder', 'مجلد فرعي'), sub: t('Inside a Converted/', 'داخل مجلد Converted/') },
+                { id: 'custom', title: t('Custom folder', 'مجلد مخصص'), sub: t('Pick your own path', 'اختر مسارًا بنفسك') },
               ] as const
             ).map((o) => {
               const active = values.outputMode === o.id;
@@ -271,13 +275,13 @@ const PresetsPanel: React.FC<{
 
           {values.outputMode === 'subfolder' && (
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs text-muted">Folder name:</span>
+              <span className="font-mono text-xs text-muted">{t('Folder name:', 'اسم المجلد:')}</span>
               <input value={values.subfolderName} onChange={(e) => onChange({ subfolderName: e.target.value })} className={`${inputCls} w-40`} />
             </div>
           )}
           {values.outputMode === 'custom' && (
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs text-muted">Path:</span>
+              <span className="font-mono text-xs text-muted">{t('Path:', 'المسار:')}</span>
               <input
                 value={values.customFolder}
                 onChange={(e) => onChange({ customFolder: e.target.value })}
@@ -292,24 +296,24 @@ const PresetsPanel: React.FC<{
               <FileCheck2 className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{outPath}</span>
             </div>
-            <div className="mt-0.5 text-[10px] text-muted">Original {previewName} stays untouched · desktop writes straight to folder, browser downloads to disk.</div>
+            <div className="mt-0.5 text-[10px] text-muted">{t(`Original ${previewName} stays untouched · desktop writes straight to folder, browser downloads to disk.`, `يبقى الملف الأصلي ${previewName} دون تغيير · يحفظ التطبيق النتيجة في المجلد، وتُنزلها نسخة المتصفح إلى الجهاز.`)}</div>
           </div>
         </div>
 
         <div className="lg:col-span-5 p-4 space-y-3">
-          <span className="mono-label text-muted">Names, collisions & tags</span>
+          <span className="mono-label text-muted">{t('Names, collisions & tags', 'أسماء الملفات والتكرار')}</span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <SelectWrap label="File naming">
+            <SelectWrap label={t('File naming', 'تسمية الملفات')}>
               <select value={values.nameTemplate} onChange={(e) => onChange({ nameTemplate: e.target.value as Presets['nameTemplate'] })} className={selectCls}>
-                <option value="clean">Same name, new ext</option>
-                <option value="dash">Add suffix</option>
-                <option value="tag">Tag in brackets</option>
+                <option value="clean">{t('Same name, new ext', 'الاسم نفسه وامتداد جديد')}</option>
+                <option value="dash">{t('Add suffix', 'إضافة لاحقة')}</option>
+                <option value="tag">{t('Tag in brackets', 'إضافة وسم بين أقواس')}</option>
               </select>
             </SelectWrap>
-            <SelectWrap label="If name exists">
+            <SelectWrap label={t('If name exists', 'إذا كان الاسم موجودًا')}>
               <select value={values.collision} onChange={(e) => onChange({ collision: e.target.value as Presets['collision'] })} className={selectCls}>
-                <option value="rename">Keep both — add (1)</option>
-                <option value="overwrite">Replace existing</option>
+                <option value="rename">{t('Keep both — add (1)', 'الاحتفاظ بالنسختين — إضافة (1)')}</option>
+                <option value="overwrite">{t('Replace existing', 'استبدال الملف الموجود')}</option>
               </select>
             </SelectWrap>
           </div>
@@ -323,8 +327,8 @@ const PresetsPanel: React.FC<{
           )}
           <label className="flex cursor-pointer items-center justify-between rounded-md border border-line bg-card px-3 py-2">
             <div>
-              <div className="text-xs font-medium text-ink">Strip EXIF & GPS location</div>
-              <div className="font-mono text-[10px] text-muted">Applies automatically on image re-encodes</div>
+              <div className="text-xs font-medium text-ink">{t('Strip EXIF & GPS location', 'إزالة بيانات EXIF وموقع GPS')}</div>
+              <div className="font-mono text-[10px] text-muted">{t('Applies automatically on image re-encodes', 'يُطبق تلقائيًا عند إعادة ترميز الصور')}</div>
             </div>
             <button
               type="button"
