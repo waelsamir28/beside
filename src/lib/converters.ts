@@ -120,6 +120,22 @@ function makeOutput(name: string, ext: string, bytesOrBlob: Uint8Array | Blob, m
   return { name, ext, size: blob.size, blob };
 }
 
+function markOdfAsTemplate(bytes: Uint8Array, templateMime: string): Uint8Array {
+  const files = unzipSync(bytes);
+  const manifest = files['META-INF/manifest.xml'];
+  if (!files.mimetype || !manifest) throw new Error('Could not create an OpenDocument template from this file.');
+  const sourceMime = strFromU8(files.mimetype);
+  const manifestXml = strFromU8(manifest);
+  const entries: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
+    mimetype: [strToU8(templateMime), { level: 0 }],
+    'META-INF/manifest.xml': strToU8(manifestXml.split(sourceMime).join(templateMime)),
+  };
+  for (const [name, content] of Object.entries(files)) {
+    if (name !== 'mimetype' && name !== 'META-INF/manifest.xml') entries[name] = content;
+  }
+  return zipSync(entries, { level: 6 });
+}
+
 // ---------------- Sample helpers ----------------
 function sampleKindOf(job: Job): SampleKind {
   return job.sampleKind || 'report';
@@ -260,6 +276,7 @@ async function getDocModel(job: Job): Promise<DocModel> {
         return sampleDocForKind('report');
       }
       case 'odt':
+      case 'ott':
         return getOdtDoc(u8, title);
       case 'rtf':
         return plainParagraphsDoc(rtfToPlainText(strFromU8(u8)), title);
@@ -343,7 +360,7 @@ async function getDeckModel(job: Job): Promise<DeckModel> {
       if (d) return d;
       throw new Error('No slides found in this PPTX package.');
     }
-    if (job.sourceExt === 'odp') return getOdpDeck(u8);
+    if (job.sourceExt === 'odp' || job.sourceExt === 'otp') return getOdpDeck(u8);
     throw new Error(`Desktop converts binary .${job.sourceExt.toUpperCase()} decks natively — try sample Pitch-Local-First.pptx or Keynote-Launch.key here.`);
   }
   return sampleDeckModel();
@@ -726,7 +743,7 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
   }
 
   // ---- Document formats ----
-  const docTargets = new Set(['docx', 'odt', 'doc', 'rtf', 'txt', 'md', 'html', 'tex', 'rst', 'ps', 'eps']);
+  const docTargets = new Set(['docx', 'odt', 'ott', 'doc', 'rtf', 'txt', 'md', 'html', 'tex', 'rst', 'ps', 'eps']);
   if (docTargets.has(targetExt)) {
     if (targetExt === 'html' && fam === 'sheets') {
       const m = await getSheetModel(job);
@@ -745,6 +762,11 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
         return { outputs: [makeOutput(`${outBase}.docx`, 'docx', buildDocx(sliced), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')] };
       case 'odt':
         return { outputs: [makeOutput(`${outBase}.odt`, 'odt', buildOdt(sliced), 'application/vnd.oasis.opendocument.text')] };
+      case 'ott': {
+        const mime = 'application/vnd.oasis.opendocument.text-template';
+        const bytes = buildOdt(sliced, mime);
+        return { outputs: [makeOutput(`${outBase}.ott`, 'ott', bytes, mime)] };
+      }
       case 'doc':
         return { outputs: [makeOutput(`${outBase}.doc`, 'doc', strToU8(docToRtf(sliced)), 'application/msword')], codecNote: 'Saved as Word-compatible .doc (RTF engine) — opens natively in Word, Pages & TextEdit.' };
       case 'rtf':
@@ -766,7 +788,7 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
   }
 
   // ---- Spreadsheet targets ----
-  if (targetExt === 'xlsx' || targetExt === 'xls' || targetExt === 'ods' || targetExt === 'csv' || targetExt === 'tsv') {
+  if (targetExt === 'xlsx' || targetExt === 'xls' || targetExt === 'ods' || targetExt === 'ots' || targetExt === 'csv' || targetExt === 'tsv') {
     let model: SheetModel;
     if (fam === 'sheets') model = await getSheetModel(job);
     else {
@@ -782,9 +804,13 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
       const bytes = sheetModelToXlsx(model, 'biff8');
       return { outputs: [makeOutput(`${outBase}.xls`, 'xls', bytes, 'application/vnd.ms-excel')] };
     }
-    if (targetExt === 'ods') {
+    if (targetExt === 'ods' || targetExt === 'ots') {
       const bytes = sheetModelToXlsx(model, 'ods');
-      return { outputs: [makeOutput(`${outBase}.ods`, 'ods', bytes, 'application/vnd.oasis.opendocument.spreadsheet')] };
+      if (targetExt === 'ods') {
+        return { outputs: [makeOutput(`${outBase}.ods`, 'ods', bytes, 'application/vnd.oasis.opendocument.spreadsheet')] };
+      }
+      const mime = 'application/vnd.oasis.opendocument.spreadsheet-template';
+      return { outputs: [makeOutput(`${outBase}.ots`, 'ots', markOdfAsTemplate(bytes, mime), mime)] };
     }
     const delim: '\t' | ',' = targetExt === 'tsv' ? '\t' : ',';
     const mime = targetExt === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8';
@@ -800,7 +826,7 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
   }
 
   // ---- Slides targets ----
-  if (targetExt === 'pptx' || targetExt === 'odp') {
+  if (targetExt === 'pptx' || targetExt === 'odp' || targetExt === 'otp') {
     const deck = fam === 'slides' ? await getDeckModel(job) : docToSlides(await getAnyDocModel(job));
     onProgress(40);
     if (targetExt === 'pptx') {
@@ -808,8 +834,13 @@ export async function runConversion(job: Job, presets: Presets, onProgress: Prog
       onProgress(95);
       return { outputs: [makeOutput(`${outBase}.pptx`, 'pptx', bytes, 'application/vnd.openxmlformats-officedocument.presentationml.presentation')], pageCount: deck.slides.length };
     }
-    const bytes = buildOdp(deck);
-    return { outputs: [makeOutput(`${outBase}.odp`, 'odp', bytes, 'application/vnd.oasis.opendocument.presentation')], pageCount: deck.slides.length };
+    if (targetExt === 'odp') {
+      const bytes = buildOdp(deck);
+      return { outputs: [makeOutput(`${outBase}.odp`, 'odp', bytes, 'application/vnd.oasis.opendocument.presentation')], pageCount: deck.slides.length };
+    }
+    const mime = 'application/vnd.oasis.opendocument.presentation-template';
+    const bytes = buildOdp(deck, mime);
+    return { outputs: [makeOutput(`${outBase}.otp`, 'otp', bytes, mime)], pageCount: deck.slides.length };
   }
 
   // ---- Ebook targets ----

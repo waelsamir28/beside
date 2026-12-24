@@ -371,7 +371,7 @@ const WatchPane: React.FC = () => {
 };
 
 // -------------------- 2. RIGHT-CLICK MENU --------------------
-const CM_CHOICES = ['pdf', 'docx', 'jpg', 'png', 'webp', 'avif', 'gif', 'tiff', 'txt', 'md', 'html', 'epub', 'mobi', 'xlsx', 'csv', 'pptx', 'mp3', 'wav', 'mp4', 'zip', 'vtt', 'fb2'];
+const CM_CHOICES = ['pdf', 'docx', 'odt', 'ott', 'jpg', 'png', 'webp', 'avif', 'gif', 'tiff', 'txt', 'md', 'html', 'epub', 'mobi', 'xlsx', 'ods', 'ots', 'csv', 'pptx', 'odp', 'otp', 'mp3', 'wav', 'mp4', 'zip', 'vtt', 'fb2'];
 
 const ContextMenuPane: React.FC = () => {
   const { contextMenu, updateContextMenu, pushToast, openWheelAt, addSampleJobs, downloadBlob, settings } = useApp();

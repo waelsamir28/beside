@@ -189,14 +189,15 @@ export const FORMATS: FormatDef[] = [
     localReason: 'DjVu needs the bundled native wavelet decoder.',
   }),
 
-  // 3. Word & Text (10)
+  // 3. Word & Text (11)
   f('docx', 'DOCX', 'Word document (OOXML)', 'docs', 'native', 'native', { popularTo: ['pdf', 'md', 'txt'] }),
   f('doc', 'DOC', 'Legacy Word document', 'docs', 'desktop', 'native', {
     popularTo: ['docx', 'pdf', 'txt'],
     note: 'Writes clean RTF-based .doc that Word, Pages & TextEdit open directly.',
     localReason: 'Legacy binary OLE streams are handled by desktop LibreOffice-kit; preview converts sample .doc models.',
   }),
-  f('odt', 'ODT', 'OpenDocument text', 'docs', 'native', 'native', { popularTo: ['docx', 'pdf', 'txt'] }),
+  f('odt', 'ODT', 'OpenDocument text (LibreOffice Writer)', 'docs', 'native', 'native', { popularTo: ['docx', 'pdf', 'txt', 'ott'] }),
+  f('ott', 'OTT', 'OpenDocument text template (Writer)', 'docs', 'native', 'native', { popularTo: ['odt', 'docx', 'pdf'] }),
   f('rtf', 'RTF', 'Rich Text Format', 'docs', 'native', 'native', { popularTo: ['docx', 'pdf', 'txt'] }),
   f('txt', 'TXT', 'Plain text', 'docs', 'native', 'native', { popularTo: ['pdf', 'docx', 'epub'] }),
   f('md', 'MD', 'Markdown', 'docs', 'native', 'native', { aliases: ['markdown'], popularTo: ['pdf', 'docx', 'html'] }),
@@ -210,10 +211,11 @@ export const FORMATS: FormatDef[] = [
   f('tex', 'TEX', 'LaTeX source', 'docs', 'native', 'native', { aliases: ['latex'], popularTo: ['pdf', 'docx', 'md'] }),
   f('rst', 'RST', 'reStructuredText', 'docs', 'native', 'native', { popularTo: ['pdf', 'html', 'docx'] }),
 
-  // 4. Excel & Data (6)
+  // 4. Excel & Data (7)
   f('xlsx', 'XLSX', 'Excel workbook (OOXML)', 'sheets', 'native', 'native', { popularTo: ['csv', 'pdf', 'xls'] }),
   f('xls', 'XLS', 'Legacy Excel workbook', 'sheets', 'native', 'native', { popularTo: ['xlsx', 'csv', 'pdf'] }),
-  f('ods', 'ODS', 'OpenDocument spreadsheet', 'sheets', 'native', 'native', { popularTo: ['xlsx', 'csv', 'pdf'] }),
+  f('ods', 'ODS', 'OpenDocument spreadsheet (LibreOffice Calc)', 'sheets', 'native', 'native', { popularTo: ['xlsx', 'csv', 'pdf', 'ots'] }),
+  f('ots', 'OTS', 'OpenDocument spreadsheet template (Calc)', 'sheets', 'native', 'native', { popularTo: ['ods', 'xlsx', 'pdf'] }),
   f('csv', 'CSV', 'Comma-separated values', 'sheets', 'native', 'native', { popularTo: ['xlsx', 'pdf', 'tsv'] }),
   f('tsv', 'TSV', 'Tab-separated values', 'sheets', 'native', 'native', { popularTo: ['xlsx', 'csv'] }),
   f('numbers', 'NUMBERS', 'Apple Numbers spreadsheet', 'sheets', 'desktop', 'sibling', {
@@ -223,7 +225,7 @@ export const FORMATS: FormatDef[] = [
     localReason: 'iWork Numbers tables are unpacked by the desktop iWork engine.',
   }),
 
-  // 5. Presentations (4)
+  // 5. Presentations (5)
   f('pptx', 'PPTX', 'PowerPoint presentation', 'slides', 'native', 'native', { popularTo: ['pdf', 'png', 'odp'] }),
   f('ppt', 'PPT', 'Legacy PowerPoint show', 'slides', 'desktop', 'sibling', {
     siblingExt: 'pptx',
@@ -231,7 +233,8 @@ export const FORMATS: FormatDef[] = [
     note: 'Desktop converts legacy binary .ppt; preview writes standard .pptx that PowerPoint opens.',
     localReason: 'Binary PPT streams are parsed by desktop LibreOffice-kit.',
   }),
-  f('odp', 'ODP', 'OpenDocument presentation', 'slides', 'native', 'native', { popularTo: ['pdf', 'pptx'] }),
+  f('odp', 'ODP', 'OpenDocument presentation (LibreOffice Impress)', 'slides', 'native', 'native', { popularTo: ['pdf', 'pptx', 'otp'] }),
+  f('otp', 'OTP', 'OpenDocument presentation template (Impress)', 'slides', 'native', 'native', { popularTo: ['odp', 'pptx', 'pdf'] }),
   f('key', 'KEY', 'Apple Keynote deck', 'slides', 'desktop', 'sibling', {
     siblingExt: 'pptx',
     popularTo: ['pdf', 'pptx', 'png'],
@@ -387,9 +390,9 @@ export function normalizeTargetExt(ext: string): string {
 const BRIDGES: Partial<Record<FamilyId, string[]>> = {
   images: ['jpg', 'png', 'webp', 'avif', 'gif', 'tiff', 'bmp', 'svg', 'pdf', 'ico', 'zip'],
   pdf: ['docx', 'jpg', 'png', 'txt', 'md', 'epub', 'odt', 'html', 'rtf', 'zip'],
-  docs: ['pdf', 'docx', 'odt', 'epub', 'mobi', 'txt', 'md', 'html', 'rtf', 'fb2', 'tex'],
-  sheets: ['xlsx', 'csv', 'pdf', 'xls', 'ods', 'tsv', 'html', 'docx'],
-  slides: ['pdf', 'pptx', 'png', 'jpg', 'odp', 'html', 'txt'],
+  docs: ['pdf', 'docx', 'odt', 'ott', 'epub', 'mobi', 'txt', 'md', 'html', 'rtf', 'fb2', 'tex'],
+  sheets: ['xlsx', 'csv', 'pdf', 'xls', 'ods', 'ots', 'tsv', 'html', 'docx'],
+  slides: ['pdf', 'pptx', 'png', 'jpg', 'odp', 'otp', 'html', 'txt'],
   audio: ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac'],
   video: ['gif', 'mp4', 'webm', 'mp3', 'wav', 'jpg', 'png', 'mov'],
   archives: ['zip', 'tar', 'gz', 'cbz', 'txt'],

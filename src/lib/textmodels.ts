@@ -795,7 +795,10 @@ export function extractDocx(bytes: Uint8Array): DocModel | null {
 }
 
 // ---------------- ODT & ODP ----------------
-export function buildOdt(doc: DocModel): Uint8Array {
+export function buildOdt(
+  doc: DocModel,
+  mimeType = 'application/vnd.oasis.opendocument.text'
+): Uint8Array {
   const body: string[] = [];
   for (const b of doc.blocks) {
     const br = b.pageBreakBefore ? ' text:style-name="BreakPage"' : '';
@@ -818,10 +821,13 @@ export function buildOdt(doc: DocModel): Uint8Array {
 <office:body><office:text><text:p text:style-name="Title">${escapeXml(doc.title)}</text:p>${body.join('')}</office:text></office:body></office:document-content>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" office:version="1.2"><office:styles><style:style xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" style:name="Standard" style:family="paragraph"/></office:styles></office:document-styles>`;
-  return packOdf('application/vnd.oasis.opendocument.text', content, styles);
+  return packOdf(mimeType, content, styles);
 }
 
-export function buildOdp(deck: DeckModel): Uint8Array {
+export function buildOdp(
+  deck: DeckModel,
+  mimeType = 'application/vnd.oasis.opendocument.presentation'
+): Uint8Array {
   const ns =
     'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"';
   const pages = deck.slides
@@ -835,7 +841,7 @@ export function buildOdp(deck: DeckModel): Uint8Array {
     .join('');
   const content = `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ns} office:version="1.2"><office:body><office:presentation>${pages}</office:presentation></office:body></office:document-content>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles ${ns} office:version="1.2"><office:master-styles><draw:master-page draw:name="Default"/></office:master-styles></office:document-styles>`;
-  return packOdf('application/vnd.oasis.opendocument.presentation', content, styles);
+  return packOdf(mimeType, content, styles);
 }
 
 // ---------------- Spreadsheets via SheetJS ----------------
