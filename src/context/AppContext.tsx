@@ -26,6 +26,7 @@ interface WheelState {
   x: number;
   y: number;
   pinned: boolean;
+  dragTracking: boolean;
   sourceExts: string[];
   label: string;
   jobIds: string[];
@@ -264,6 +265,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     x: 0,
     y: 0,
     pinned: false,
+    dragTracking: false,
     sourceExts: ['pdf'],
     label: 'file.pdf',
     jobIds: [],
@@ -932,6 +934,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         x,
         y,
         pinned: !!opts.pinned,
+        dragTracking: !!opts.dragTracking,
         sourceExts,
         label,
         jobIds,
@@ -944,7 +947,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const closeWheel = useCallback(() => {
     hoveredWheelExtRef.current = null;
-    setWheel((w) => ({ ...w, open: false }));
+    setWheel((w) => ({ ...w, open: false, dragTracking: false }));
   }, []);
 
   const setWheelPos = useCallback((x: number, y: number) => {

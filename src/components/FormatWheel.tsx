@@ -58,7 +58,7 @@ interface WheelConversionProgress {
 
 // The live global cursor wheel. Rendered once in App.
 export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress | null }> = ({ conversion = null }) => {
-  const { wheel, closeWheel, chooseWheelTarget, hoveredWheelExtRef, settings, addRealFiles, addSampleJobs, navigate, pushToast } = useApp();
+  const { wheel, closeWheel, chooseWheelTarget, hoveredWheelExtRef, setWheelPos, settings, addRealFiles, addSampleJobs, navigate, pushToast } = useApp();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const isDragOverlay = new URLSearchParams(window.location.search).has('drag-overlay');
   const ar = settings.language === 'ar';
@@ -127,6 +127,7 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
     const onDragOver = (e: DragEvent) => {
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      if (wheel.dragTracking) setWheelPos(e.clientX, e.clientY);
       computeHoverFromPoint(e.clientX, e.clientY);
     };
     const onDrop = (e: DragEvent) => {
@@ -180,6 +181,14 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
             navigate('convert');
             pushToast({ title: `Converting ${files.length} file${files.length > 1 ? 's' : ''} → ${picked.toUpperCase()}`, body: 'Dropped straight onto the format wheel.', tone: 'accent' });
           }
+        } else if (wheel.dragTracking) {
+          addRealFiles(files, { autoConvert: true });
+          navigate('convert');
+          pushToast({
+            title: `Landed ${files.length} file${files.length > 1 ? 's' : ''} in Convert`,
+            body: 'Drop directly over one format wedge to choose the target.',
+            tone: 'accent',
+          });
         }
       } else if (picked) {
         chooseWheelTarget(picked);
@@ -198,7 +207,7 @@ export const GlobalFormatWheel: React.FC<{ conversion?: WheelConversionProgress 
       window.removeEventListener('dragover', onDragOver, true);
       window.removeEventListener('drop', onDrop, true);
     };
-  }, [wheel.open, wedges, hoverIdx, closeWheel, chooseWheelTarget, computeHoverFromPoint, addRealFiles, addSampleJobs, navigate, pushToast, isDragOverlay]);
+  }, [wheel.open, wheel.dragTracking, wedges, hoverIdx, closeWheel, chooseWheelTarget, setWheelPos, computeHoverFromPoint, addRealFiles, addSampleJobs, navigate, pushToast, isDragOverlay]);
 
   if (!wheel.open) return null;
 

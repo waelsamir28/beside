@@ -226,6 +226,7 @@ export const GlobalOverlays: React.FC = () => {
     dismissToast,
     pushToast,
     openWheelAt,
+    setWheelPos,
     settings,
   } = useApp();
   const language = settings.language;
@@ -315,31 +316,40 @@ export const GlobalOverlays: React.FC = () => {
     const isFilesDrag = (e: DragEvent) => Array.from(e.dataTransfer?.types || []).includes('Files');
 
     const onEnter = (e: DragEvent) => {
-      if (wheelOpenRef.current) return;
       if (!isFilesDrag(e)) return;
       dragCounter.current++;
-      setDragActive(!e.ctrlKey);
       if (e.ctrlKey) {
         setDragActive(false);
-        wheelOpenRef.current = true;
-        openWheelAt(e.clientX, e.clientY, {
-          pinned: true,
-          label: settings.language === 'ar' ? 'اسحب فوق صيغ التحويل' : 'Ctrl-drag file',
-        });
+        if (!wheelOpenRef.current) {
+          wheelOpenRef.current = true;
+          openWheelAt(e.clientX, e.clientY, {
+            pinned: true,
+            dragTracking: true,
+            label: settings.language === 'ar' ? 'اسحب فوق صيغ التحويل' : 'Ctrl-drag file',
+          });
+        } else {
+          setWheelPos(e.clientX, e.clientY);
+        }
+      } else if (!wheelOpenRef.current) {
+        setDragActive(true);
       }
     };
     const onOver = (e: DragEvent) => {
-      if (wheelOpenRef.current) return;
       if (!isFilesDrag(e)) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       if (e.ctrlKey) {
         setDragActive(false);
-        wheelOpenRef.current = true;
-        openWheelAt(e.clientX, e.clientY, {
-          pinned: true,
-          label: settings.language === 'ar' ? 'اسحب فوق صيغ التحويل' : 'Ctrl-drag file',
-        });
+        if (!wheelOpenRef.current) {
+          wheelOpenRef.current = true;
+          openWheelAt(e.clientX, e.clientY, {
+            pinned: true,
+            dragTracking: true,
+            label: settings.language === 'ar' ? 'اسحب فوق صيغ التحويل' : 'Ctrl-drag file',
+          });
+        } else {
+          setWheelPos(e.clientX, e.clientY);
+        }
       }
     };
     const onLeave = (e: DragEvent) => {
@@ -375,7 +385,7 @@ export const GlobalOverlays: React.FC = () => {
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('drop', onDrop);
     };
-  }, [addRealFiles, navigate, openWheelAt, pushToast, route.page, settings.language]);
+  }, [addRealFiles, navigate, openWheelAt, setWheelPos, pushToast, route.page, settings.language]);
 
   return (
     <>
